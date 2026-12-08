@@ -205,6 +205,11 @@ function farfield(
 
     return _dipolefarfield!(dipoles, eᵣ, eθ, eϕ, Eθ, Eϕ; reset=false)
 end
+function farfield(
+    dipoles::DipoleArray{Radiated,E,T,C}, θ::Real, ϕ::Real
+) where {C,E<:ElmagType,T}
+    return farfield(dipoles, promote(θ, ϕ))
+end
 
 function _dipolefarfield!(
     dipoles::DipoleArray{Radiated,E,T,C},
