@@ -41,6 +41,9 @@ using Test
         @testset "fastsphericaladjoint" begin
             include(joinpath("test_FastSpherical", "test_fastsphericaladjoint.jl"))
         end
+        @testset "transmit into SphericalFieldSampling" begin
+            include(joinpath("test_FastSpherical", "test_sphericaltransmit.jl"))
+        end
     end
 
     # @testset "PlaneWaveRepresentations" verbose=true begin
