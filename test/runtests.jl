@@ -95,6 +95,9 @@ using Test
         @testset "MLFMM inverse" begin
             include(joinpath("test_MLFMM", "test_mlfmm_inversetrafo.jl"))
         end
+        @testset "MLFMM accuracy" begin
+            include(joinpath("test_MLFMM", "test_mlfmm_accuracy.jl"))
+        end
 
         # @testset "Conversions Dipole -> Spherical" begin 
         #     include(joinpath("test_Conversions", "test_spherical_dipole_conversion.jl"))

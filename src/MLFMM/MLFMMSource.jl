@@ -71,8 +71,8 @@ function changerepresentation(
     expectedaccuracy=1e-3,
     verbose=false,
     minhalfsize=π / (2 * wavenumber),
-    orderθ=8,
-    orderϕ=8,
+    orderθ=nothing,
+    orderϕ=nothing,
     samplingtype=GaussLegendreθRegularϕSampling,
 )
     return MLFMMSource(
@@ -94,8 +94,8 @@ function changerepresentation(
     expectedaccuracy=1e-3,
     verbose=false,
     minhalfsize=π / (2 * wavenumber),
-    orderθ=8,
-    orderϕ=8,
+    orderθ=nothing,
+    orderϕ=nothing,
     samplingtype=GaussLegendreθRegularϕSampling,
 )
     return MLFMMSource(
@@ -116,8 +116,8 @@ function MLFMMSource(
     expectedaccuracy=1e-3,
     verbose=false,
     minhalfsize=π / (2 * wavenumber),
-    orderθ=8,
-    orderϕ=8,
+    orderθ=nothing,
+    orderϕ=nothing,
     samplingtype=GaussLegendreθRegularϕSampling,
 )
     return MLFMMSource(
@@ -137,12 +137,14 @@ function MLFMMSource(
     expectedaccuracy=T(1e-3),
     verbose=false,
     minhalfsize=π / (2 * wavenumber),
-    orderθ=8,
-    orderϕ=8,
+    orderθ=nothing,
+    orderϕ=nothing,
     samplingtype::Type{S}=GaussLegendreθRegularϕSampling,
 ) where {T<:Real,S<:SphereSamplingStrategy}
     verbose &&
         @info "----------------------\n   Assemble MLFMM source \n----------------------------"
+    orderθ = something(orderθ, _interpolationorder(expectedaccuracy))
+    orderϕ = something(orderϕ, _interpolationorder(expectedaccuracy))
 
     verbose && @info "Initialize source tree"
     points = _getpoints(basisfunctions)
