@@ -1,6 +1,11 @@
 include("MLFMMTree.jl")
 include("MLFMMSource.jl")
 
+# Upper bound for the error amplification of the translation operators, see `_transferamplification`
+const _MAX_TRANSFER_AMPLIFICATION = 1000
+# Maximum number of buffer boxes chosen automatically by `MLFMMTransmitMap`
+const _MAX_AUTO_BUFFERBOXES = 3
+
 # TODD: docstrings
 struct MLFMMReceive{M<:ResampleMap,Y<:SphereSamplingStrategy,C,X<:MLFMMTree}
     tree::X
@@ -48,6 +53,26 @@ end
 
 Base.size(p::MLFMMTransmitMap) = (length(p.outputbuffer), length(p.inputbuffer))
 
+"""
+    MLFMMTransmitMap(basisfunctions, fieldsampling::IrregularFieldSampling, wavenumber; kwargs...)
+
+Linear map which evaluates the `transmit` operation between the sources `basisfunctions`
+(e.g., a `DipoleArray` or a `SurfaceCurrentDensity`) and the probes of `fieldsampling` by
+means of the multilevel fast multipole method (MLFMM).
+
+The map contains no near-field part: every probe must be separated from every source by
+more than `num_bufferboxes` boxes on the finest MLFMM level (a warning is issued otherwise).
+
+# Keyword arguments
+- `expectedaccuracy = 1e-3`: Requested relative accuracy.
+- `minboxlength = λ/4`: Edge length of the boxes on the finest level.
+- `orderθ = nothing`, `orderϕ = nothing`: Orders of the local interpolations between levels.
+  `nothing` chooses them from `expectedaccuracy` (8 for `expectedaccuracy ≥ 1e-3`).
+- `num_bufferboxes = nothing`: Number of buffer boxes between interacting boxes.
+  `nothing` chooses the smallest number (at most $(_MAX_AUTO_BUFFERBOXES)) for which the
+  translation operators stay well-conditioned for `expectedaccuracy`.
+- `mintransferlevel = 0`, `samplingtype`, `transfertype`, `verbose = false`.
+"""
 function MLFMMTransmitMap(
     basisfunctions, #Can be ::SurfaceCurrentDensity, ::DipoleArray, NamedTuple(:points,:sourcefunctions)
     fieldsampling::IrregularFieldSampling,
@@ -55,14 +80,16 @@ function MLFMMTransmitMap(
     expectedaccuracy::T=T(1e-3),
     verbose=false,
     minboxlength=π / (2 * wavenumber),
-    orderθ=8,
-    orderϕ=8,
+    orderθ::Union{Nothing,Integer}=nothing,
+    orderϕ::Union{Nothing,Integer}=nothing,
     samplingtype::Type{S}=GaussLegendreθRegularϕSampling,
-    num_bufferboxes::Integer=1,
+    num_bufferboxes::Union{Nothing,Integer}=nothing,
     transfertype::Type{AT}=PlannedTransfer{samplingtype,Complex{T},T},
     mintransferlevel::Integer=0,
 ) where {T<:Real,S<:SphereSamplingStrategy,AT<:AbstractTransfer}
     C = Complex{T}
+    orderθ = something(orderθ, _interpolationorder(expectedaccuracy))
+    orderϕ = something(orderϕ, _interpolationorder(expectedaccuracy))
 
     sourcepoints = _getpoints(basisfunctions)
     receivepoints = _getpoints(fieldsampling)
@@ -187,18 +214,74 @@ function MLFMMTransmitMap(
         verbose=verbose,
     )
 
-    transferlist, adjoint_transferlist, mintransferlevel, receivetranslationnodes, firetranslationnodes, transferplan, uniquetransfers = _initialize_transfers(
-        sourcetree,
-        receivetree,
-        num_bufferboxes,
-        transmitnodeisoccupied,
-        receivenodeisoccupied,
-        nodefarfields,
-        nodespectra,
-        levelcutoffparameters;
-        mintransferlevel=mintransferlevel,
-        verbose=verbose,
-    )
+    # The translation operators amplify all errors of the aggregated far fields (e.g.,
+    # interpolation errors) if the cutoff parameter L exceeds k⋅|R| of the shortest translation
+    # vector R. Choose the number of buffer boxes such that this amplification stays bounded,
+    # unless it is given explicitly.
+    buffercandidates = if isnothing(num_bufferboxes)
+        1:_MAX_AUTO_BUFFERBOXES
+    else
+        num_bufferboxes:num_bufferboxes
+    end
+    transfers = nothing
+    amplification = T(Inf)
+    nearpairs = 0
+    for nb in buffercandidates
+        nearpairs_nb = _count_near_leafpairs(
+            sourcetree, receivetree, transmitnodeisoccupied, receivenodeisoccupied, nb
+        )
+        # do not drop source-probe interactions by enlarging the buffer automatically
+        (nb > first(buffercandidates) && nearpairs_nb > nearpairs) && break
+        nearpairs = nearpairs_nb
+        num_bufferboxes = nb
+        transfers = _initialize_transfers(
+            sourcetree,
+            receivetree,
+            nb,
+            transmitnodeisoccupied,
+            receivenodeisoccupied,
+            nodefarfields,
+            nodespectra,
+            levelcutoffparameters;
+            mintransferlevel=mintransferlevel,
+            verbose=verbose,
+        )
+        amplification = _transferamplification(
+            transfers[end], levelcutoffparameters, wavenumber
+        )
+        verbose &&
+            @info string(nb, " buffer box(es): translation amplification ", amplification)
+        amplification <= _MAX_TRANSFER_AMPLIFICATION && break
+    end
+    transferlist,
+    adjoint_transferlist,
+    mintransferlevel,
+    receivetranslationnodes,
+    firetranslationnodes,
+    transferplan,
+    uniquetransfers = transfers
+
+    if nearpairs > 0
+        @warn string(
+            nearpairs,
+            " pairs of source and probe boxes are closer than ",
+            num_bufferboxes,
+            " buffer box(es) on the finest MLFMM level. ",
+            "Their interactions are not contained in the MLFMMTransmitMap. ",
+            "Reduce `minboxlength` or increase the distance between sources and probes.",
+        )
+    end
+    if !(amplification <= _MAX_TRANSFER_AMPLIFICATION)
+        @warn string(
+            "The MLFMM translation operators amplify errors by a factor of ≈",
+            round(amplification; sigdigits=2),
+            " (num_bufferboxes = ",
+            num_bufferboxes,
+            "). The result may be considerably less accurate than expectedaccuracy = ",
+            expectedaccuracy,
+            ". Increase `num_bufferboxes` or relax `expectedaccuracy`.",
+        )
+    end
 
     aggregationlist = _initialize_aggregationlist(
         sourcetree, transferlist, transmitnodeisoccupied
