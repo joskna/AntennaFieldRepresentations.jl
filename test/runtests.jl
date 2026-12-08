@@ -86,6 +86,10 @@ using Test
         end
     end
 
+    @testset "FieldSamplings" begin
+        include(joinpath("test_FieldSamplings", "test_fieldsamplings.jl"))
+    end
+
     @testset verbose = true "Multilevel Fast Multipole Method" begin
         @testset "MLFMMSource" begin
             include(joinpath("test_MLFMM", "test_mlfmm_far.jl"))

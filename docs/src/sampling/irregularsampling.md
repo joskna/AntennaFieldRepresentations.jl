@@ -28,4 +28,12 @@ The arrays `positions`, `eulerangles`, and `probIDs` must be of the same size (i
 This way, every measurement sample is assigned to a position in space, a probe antenna from the probe antennas listed in `probes` and an orientation of the probe antenna.
 
 ## E-Field and H-Field Requests
-Since unfiltered sampling of the electric or magnetic field of an [`AntennaFieldRepresentation`](@ref fieldrepresentation) at given measurement locations is a common use case, a convenience constructor is provided by `AntennaFieldRepresentations.jl` for these cases. The methods `EfieldSampling(positions::Vector{V})` and `HfieldSampling(positions::Vector{V})` return `IrregularFieldSampling`s which correspond to sampling the field of an `AntennaFieldRepresentation` at given positions with [Hertzian dipole probes](@ref receivedsignaldipoles) or [Fitzgerald dipole probes](@ref receivedsignaldipoles) respectively.
+Since unfiltered sampling of the electric or magnetic field of an [`AntennaFieldRepresentation`](@ref fieldrepresentation) at given measurement locations is a common use case, a convenience constructor is provided by `AntennaFieldRepresentations.jl` for these cases. The methods `EfieldSampling(positions::Vector{V}, wavenumber::Real)` and `HfieldSampling(positions::Vector{V}, wavenumber::Real)` return `IrregularFieldSampling`s which correspond to sampling the field of an `AntennaFieldRepresentation` at given positions with [Hertzian dipole probes](@ref receivedsignaldipoles) or [Fitzgerald dipole probes](@ref receivedsignaldipoles) respectively.
+
+For `N` positions, the resulting `IrregularFieldSampling` has `N × 3` samples, where the columns correspond to the x-, y-, and z-component of the E-field or H-field, respectively. The probes are normalized such that the received signals equal the field components, i.e., the result is identical to evaluating `efield(aut_field, R)` or `hfield(aut_field, R)` at each position `R`. The `wavenumber` of the probes must equal the wavenumber of the sampled `AntennaFieldRepresentation`, since fast transmission algorithms like the `MLFMMTransmitMap` compute the probe patterns at the probe's wavenumber:
+```julia
+fs = EfieldSampling(positions, k0)
+A = AntennaFieldRepresentations.MLFMMTransmitMap(aut_field, fs, k0)
+E = reshape(A * aut_field, length(positions), 3) # columns: Ex, Ey, Ez
+```
+The methods without the `wavenumber` argument are deprecated.
