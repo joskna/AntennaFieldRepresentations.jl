@@ -135,16 +135,18 @@ julia> A⁻¹ = inverse(A)
 
 Depending on the concrete types of the `aut_field` and the `fieldsampling`, different types of `TransmitMap` will be created to implement the most efficient agorithm for the transmission. The following cross table clarifies which type of `TransmitMap` is created by which pair of input types.
 
-|                            |    | `IrregularFieldSampling` | `SphericalFieldSampling`            | 
-| :------------------------  |:-- |:------------------------ | :---------------------------------- |
-|                            |    |                          |                                     | 
-|**`DipoleArray`**           |    | `MLFMMTransmitMap`       | `MLFMMSphericalTransmitMap`         |
-|**`SphericalWaveExpansion`**|    | `DirectTransmitMap`      |[`SphericalTransmitMap`](@ref)[^3]   |
-|**`PlaneWaveExpansion`**    |    | `DirectTransmitMap`      | `PlaneWaveSphericalTransmitMap`[^3] |
-|**`SurfaceCurrents`**       |    | `MLFMMTransmitMap`       | `MLFMMSphericalTransmitMap`         |
+|                            |    | `IrregularFieldSampling`        | `SphericalFieldSampling`               |
+| :------------------------  |:-- |:------------------------------- | :------------------------------------- |
+|                            |    |                                 |                                        |
+|**`DipoleArray`**           |    | [`MLFMMTransmitMap`](@ref)      | `MLFMMSphericalTransmitMap`[^4]        |
+|**`SphericalWaveExpansion`**|    | [`DirectTransmitMap`](@ref)     | [`SphericalTransmitMap`](@ref)[^3]     |
+|**`PlaneWaveExpansion`**    |    | [`DirectTransmitMap`](@ref)     | `PlaneWaveSphericalTransmitMap`[^3][^4]|
+|**`SurfaceCurrentDensity`** |    | [`MLFMMTransmitMap`](@ref)      | `MLFMMSphericalTransmitMap`[^4]        |
 
 
 [^3]: A direct (non-iterative) inverse transmit map is available using the `inverse()` command.
+
+[^4]: Not implemented yet.
 
 !!! note
     Not all types of `TransmitMap` allow to setup an inverse efficiently. In most cases, a direct inverse is not available but the inverse map is implemented via an iterative solver.  The types of `TransmitMap` which have a direct inverse available, are annotated with a superscript [^3] in the table above.  
@@ -152,7 +154,11 @@ Depending on the concrete types of the `aut_field` and the `fieldsampling`, diff
 
 
 
-Since the different types of `TransmitMap` represent different algorithms for the computation of the transmission, they have different parameters which may be tuned by the user. The parameters of the `TransmitMaps` can be controlled by the user through several keyword arguments in the respective constructor, where the available keyword arguments depend on the concrete type of the `TransmitMap`
+Since the different types of `TransmitMap` represent different algorithms for the computation of the transmission, they have different parameters which may be tuned by the user. The parameters of the `TransmitMaps` can be controlled by the user through several keyword arguments in the respective constructor, where the available keyword arguments depend on the concrete type of the `TransmitMap`.
+Keyword arguments given to `TransmitMap` are passed on to the constructor of the concrete type, e.g.,
+```julia
+A = TransmitMap(dipoles, fieldsampling; expectedaccuracy=1e-4) # creates an MLFMMTransmitMap
+```
 
 
 
