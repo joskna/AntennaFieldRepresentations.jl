@@ -159,6 +159,7 @@ export changerepresentation, transmit
 export OperationMap
 export ChangeRepresentationMap, TransmitMap
 export SphericalFieldSampling, SphericalTransmitMap
+export DirectTransmitMap, MLFMMTransmitMap
 export inverse
 export weightsandsamples, samples
 export interpolate, InterpolateMap, LocalθLocalϕInterpolateMap

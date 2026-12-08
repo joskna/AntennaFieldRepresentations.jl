@@ -109,6 +109,10 @@ using Test
         # end
     end
 
+    @testset "TransmitMaps" begin
+        include(joinpath("test_OperationMaps", "test_transmitmaps.jl"))
+    end
+
     # @testset verbose=true "Interaction Between Field Representations" begin
 
     #     @testset "Interactions Dipole <-> Spherical" begin

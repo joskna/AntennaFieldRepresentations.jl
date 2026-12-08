@@ -3,7 +3,13 @@
 The `MLFMMTransmitMap` type calculates the transmission between a `MLFMMsource` and an `IrregularFieldSampling`.
 The `MLFMMSource` is a hierarchically organized datastructure which splits the source volume into multiple box shaped domains. The source contributions of each box are aggregated and translated towards the observation locations defined in the `IrregularFieldSampling` according to the [Multilevel Fast Multipole Method](@ref mlfmm_interactions). 
 
-To construct and MLFMMTransmitMap, use the following constructor
+An `MLFMMTransmitMap` is created by `TransmitMap` for a `DipoleArray{Radiated}` or a `SurfaceCurrentDensity{Radiated}` and an `IrregularFieldSampling`. All keyword arguments of `TransmitMap` are passed on to the constructor below, where the `wavenumber` of the `AntennaFieldRepresentation` is used:
+```julia
+TransmitMap(aut_field, fieldsampling::IrregularFieldSampling; kwargs...)
+```
+The MLFMM does not compute near-field interactions. Hence, sources and probes must be well separated (i.e., at least `num_bufferboxes` empty boxes between them).
+
+To construct an `MLFMMTransmitMap` directly, use the following constructor
 ```julia
 MLFMMTransmitMap(
     basisfunctions, #Can be ::SurfaceCurrentDensity, ::DipoleArray, NamedTuple(:points,:sourcefunctions)
