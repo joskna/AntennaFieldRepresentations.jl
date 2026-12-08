@@ -128,6 +128,7 @@ function hfield!(
     storage, pwe::PlaneWaveExpansion{Incident,S,C}, R; reset=true
 ) where {S<:SphereSamplingStrategy,C<:Complex}
     θweights, ϕweights, θs, ϕs = weightsandsamples(pwe.samplingstrategy)
+    k₀ = getwavenumber(pwe)
 
     T = real(C)
     Rvec = SVector{3}(R)
@@ -159,6 +160,7 @@ function ehfield!(
     estorage, hstorage, pwe::PlaneWaveExpansion{Incident,S,C}, R; reset=true
 ) where {S<:SphereSamplingStrategy,C<:Complex}
     θweights, ϕweights, θs, ϕs = weightsandsamples(pwe.samplingstrategy)
+    k₀ = getwavenumber(pwe)
 
     T = real(C)
     Rvec = SVector{3}(R)
@@ -178,10 +180,10 @@ function ehfield!(
             Epol = _eθ(pwe)[k, kk] * eθ + _eϕ(pwe)[k, kk] * eϕ
             ejkr = cis(-k₀ * udot(eᵣ, Rvec)) * θweights[k] * ϕweights[kk]
             if reset
-                storage .= Epol * ejkr
+                estorage .= Epol * ejkr
                 hstorage .= Hpol * ejkr / Z₀
             else
-                storage .+= Epol * ejkr
+                estorage .+= Epol * ejkr
                 hstorage .+= Hpol * ejkr / Z₀
             end
             reset = false
