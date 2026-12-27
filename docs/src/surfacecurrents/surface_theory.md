@@ -142,3 +142,15 @@ More technically, let ``V`` be the interior (original source-) volume and ``\par
 ### Weakly Radiating Currents
 
 ### Love Currents
+Love currents are given by the tangential fields on the Huygens surface, i.e.,
+```math
+\bm{J}=\bm{n} \times \bm{H}\,, \qquad \bm{M}=\bm{E} \times \bm{n}\,.
+```
+They radiate zero fields inside of the Huygens surface. With a [`LoveConstraintMap`](@ref), the zero field is enforced as a side constraint. A [`CalderonProjectorMap`](@ref) maps any other combination of electric and magnetic currents to Love currents.
+
+### Combined Sources (Huygens Sources)
+The magnetic currents can also be fixed by the combined-source condition
+```math
+\bm{M}=\dfrac{1-\chi}{\chi}\, Z_0 \, \bm{n} \times \bm{J}\,.
+```
+For ``\chi = 1/2``, every surface element is a Huygens source which mainly radiates into the direction of ``\bm{n}``. The fields inside of the Huygens surface are weaker than for electric currents alone, but they are not zero. The condition is implemented in a weak sense by a [`HuygensSourceMap`](@ref).

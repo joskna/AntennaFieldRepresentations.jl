@@ -109,6 +109,10 @@ using Test
         # end
     end
 
+    @testset "Conditions for surface currents" verbose = true begin
+        include(joinpath("test_SurfaceCurrentDensities", "test_currentconditions.jl"))
+    end
+
     # @testset verbose=true "Interaction Between Field Representations" begin
 
     #     @testset "Interactions Dipole <-> Spherical" begin

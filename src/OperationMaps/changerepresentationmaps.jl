@@ -687,7 +687,7 @@ function ChangeRepresentationMap(
     ::Type{PlaneWaveExpansion{P}},
     currents::SurfaceCurrentDensity{P,E,S,C};
     samplingstrategy=_standardsampling(
-        GaussLegendreθRegularϕSampling, equivalentorder(originacurrentslrepresentation)
+        GaussLegendreθRegularϕSampling, equivalentorder(currents)
     ),
 ) where {P,C<:Number,E,S}
     Y = GaussLegendreθRegularϕSampling
@@ -699,7 +699,7 @@ function ChangeRepresentationMap(
     ::Type{PlaneWaveExpansion},
     currents::SurfaceCurrentDensity{P,E,S,C};
     samplingstrategy=_standardsampling(
-        GaussLegendreθRegularϕSampling, equivalentorder(originacurrentslrepresentation)
+        GaussLegendreθRegularϕSampling, equivalentorder(currents)
     ),
 ) where {P,C<:Number,E,S}
     Y = GaussLegendreθRegularϕSampling

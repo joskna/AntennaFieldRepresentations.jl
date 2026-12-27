@@ -6,6 +6,9 @@ Representation of an electromagnetic field via equivalent surface currents.
 
 Behaves like an `AbstractVector{C}` with extra context.
 The type parameter `E` defines if electric or magnetic surface current density.
+
+The coefficients of magnetic currents belong to the normalized current density ``\\bm{M} / Z_0``, i.e.,
+electric and magnetic currents with equal coefficients radiate fields of the same order of magnitude.
 """
 struct SurfaceCurrentDensity{P<:PropagationType,E<:ElmagType,S<:BEAST.Space{<:Real},C} <:
        AntennaFieldRepresentation{P,C}
@@ -84,36 +87,50 @@ function _weightedfarfieldpolarization(::Electric, Eθ, Eϕ, k₀)
     return factor * Eθ, factor * Eϕ
 end
 function _weightedfarfieldpolarization(::Magnetic, Eθ, Eϕ, k₀)
-    factor = complex(0.0, -k₀) / (4π)
+    # the coefficients belong to M / Z₀
+    factor = complex(0.0, -k₀) * Z₀ / (4π)
     return factor * Eϕ, -factor * Eθ
 end
 
+const _CURRENTFIELD_QUADSTRAT = BEAST.SingleNumQStrat(4)
+
 function efield!(
-    storage, currents::SurfaceCurrentDensity{Radiated,Electric,S,C}, R::AbstractVector{C}
-) where {C<:Number,S}
-    gridpoint = [point(R[1], R[2], R[3])]
-    store(v, m, n) = (storage .+= v * coeffs[n])
-    potential!(
-        store,
-        BEAST.MWSingleLayerField3D(; wavenumber=getwavenumber(currents)),
-        gridpoint,
-        currents.excitations * Z₀,
-        currents.functionspace,
-    )
-    return storage
+    storage, currents::SurfaceCurrentDensity{Radiated,Electric}, R; reset::Bool=true
+)
+    operator = BEAST.MWSingleLayerField3D(; wavenumber=getwavenumber(currents))
+    return _addcurrentfield!(storage, operator, currents, Z₀, R; reset=reset)
+end
+function efield!(
+    storage, currents::SurfaceCurrentDensity{Radiated,Magnetic}, R; reset::Bool=true
+)
+    operator = BEAST.MWDoubleLayerField3D(; wavenumber=getwavenumber(currents))
+    return _addcurrentfield!(storage, operator, currents, -Z₀, R; reset=reset)
 end
 function hfield!(
-    storage, currents::SurfaceCurrentDensity{Radiated,Magnetic,S,C}, R::AbstractVector{C}
-) where {C<:Number,S}
-    gridpoint = [point(R[1], R[2], R[3])]
-    store(v, m, n) = (storage .+= v * coeffs[n])
-    potential!(
-        store,
-        BEAST.MWDoubleLayerField3D(; wavenumber=getwavenumber(currents)),
-        gridpoint,
-        -currents.excitations,
-        currents.functionspace,
-    )
+    storage, currents::SurfaceCurrentDensity{Radiated,Electric}, R; reset::Bool=true
+)
+    operator = BEAST.MWDoubleLayerField3D(; wavenumber=getwavenumber(currents))
+    return _addcurrentfield!(storage, operator, currents, 1, R; reset=reset)
+end
+function hfield!(
+    storage, currents::SurfaceCurrentDensity{Radiated,Magnetic}, R; reset::Bool=true
+)
+    operator = BEAST.MWSingleLayerField3D(; wavenumber=getwavenumber(currents))
+    return _addcurrentfield!(storage, operator, currents, 1, R; reset=reset)
+end
+function _addcurrentfield!(storage, operator, currents, factor, R; reset::Bool=true)
+    field = potential(
+        operator,
+        [point(R[1], R[2], R[3])],
+        currents.excitations,
+        currents.functionspace;
+        quadstrat=_CURRENTFIELD_QUADSTRAT,
+    )[1]
+    if reset
+        storage .= factor .* field
+    else
+        storage .+= factor .* field
+    end
     return storage
 end
 
@@ -191,3 +208,5 @@ function _rmin(currents::SurfaceCurrentDensity)
 end
 
 include("beastglue.jl")
+include("electricmagneticcurrents.jl")
+include("currentconditions.jl")

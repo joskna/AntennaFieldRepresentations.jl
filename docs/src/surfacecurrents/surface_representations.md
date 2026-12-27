@@ -32,7 +32,7 @@ The input arguments for the costructors are
 
 - `P <: PropagationType` : Can be `Radiated`, `Absorbed`, or `Incident`
 - `E <: Elmagtype` : Can be `Electric` or `magnetic`
-- `coefficients`: Coefficient vector. Can be an `AbstractVector{C}`. If no `coefficients` vector is given, a zero-filled `Vector{C}` of appropriate size will be created for initialization.
+- `coefficients`: Coefficient vector. The coefficients of magnetic currents are normalized, i.e., they belong to ``\bm{M}/Z_0``. Can be an `AbstractVector{C}`. If no `coefficients` vector is given, a zero-filled `Vector{C}` of appropriate size will be created for initialization.
 - `B <: BEAST.Space` : An object which defines the (triangulated) geometry of the Huygens surface and the space of basis funtions for expanding the surface currents. Refer to the [The `BEAST.Space` Type](@ref beastspace)-section for more detailed information
 - `wavenumber` : Wavenumber ``\omega = 2\pi \, f``
 
@@ -172,6 +172,36 @@ using BEAST
 currents_el = SurfaceCurrentDensity{Radiated,Electric,typeof(β_buffa),ComplexF64}(β_buffa, ones(ComplexF64, numfunctions(β_buffa)), k0)
 currents_mag = SurfaceCurrentDensity{Radiated,Magnetic,typeof(β_buffa),ComplexF64}(β_buffa, ones(ComplexF64, numfunctions(β_buffa)), k0)
 ```
+
+## Electric and Magnetic Currents on the Same Surface
+An [`ElectricMagneticCurrentDensity`](@ref) stores the coefficients of electric currents and of magnetic currents (normalized to ``Z_0``) in one vector. It can be used in an `MLFMMTransmitMap` like a `SurfaceCurrentDensity`:
+```julia
+currents = ElectricMagneticCurrentDensity(Radiated(), raviartthomas(mesh), k0)
+A = AntennaFieldRepresentations.MLFMMTransmitMap(currents, fieldsampling, k0)
+```
+Different currents can radiate the same fields. One of the following conditions makes the currents unique. `b` are the measured values, `ϵ` is their relative error, and `lsqr` is from `IterativeSolvers.jl`.
+
+**Love currents by a side constraint.** The testing functions are chosen by `RWGTesting()` or `BCTesting()`.
+```julia
+L = LoveConstraintMap(currents; testing=RWGTesting())
+B = addconstraint(A, L; relativeweight=100ϵ^2)
+x = lsqr(B, [b; zeros(size(L, 1))])
+```
+**Love currents by the Calderón projector.** `BCTesting()` suppresses the interior field better than `RWGTesting()`.
+```julia
+P = CalderonProjectorMap(currents; testing=BCTesting())
+x = P * lsqr(A * P, b)
+```
+**Huygens sources.** Only the electric currents are unknowns. The magnetic currents can be expanded in RWG or BC functions.
+```julia
+currents = ElectricMagneticCurrentDensity(Radiated(), raviartthomas(mesh), k0; magneticspace=buffachristiansen(mesh))
+H = HuygensSourceMap(currents)
+A = AntennaFieldRepresentations.MLFMMTransmitMap(currents, fieldsampling, k0)
+x = H * lsqr(A * H, b)
+```
+
+!!! note
+    The mesh must be closed and its normal vectors must point outward. `LoveConstraintMap` and `CalderonProjectorMap` store dense matrices, which limits the number of coefficients.
 
 [^2]: Rao-Wilton-Glisson basis functions are sometimes called Raviat-Thomas basis functions [(https://en.wikipedia.org/wiki/Raviart%E2%80%93Thomas_basis_functions)](https://en.wikipedia.org/wiki/Raviart%E2%80%93Thomas_basis_functions).
 

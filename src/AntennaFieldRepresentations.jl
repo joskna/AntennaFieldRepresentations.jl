@@ -1,6 +1,6 @@
 module AntennaFieldRepresentations
 using StaticArrays, SparseArrays
-using LinearAlgebra: norm, BLAS.dotu, ⋅, cross, rank, mul!
+using LinearAlgebra: norm, BLAS.dotu, ⋅, cross, rank, mul!, I, lu, cholesky, Hermitian
 
 using SpecialFunctions: hankelh1, hankelh2, besselj
 
@@ -151,6 +151,9 @@ export SphericalWaveExpansion,
 export SphereSamplingStrategy,
     PlaneWaveExpansion, RegularθRegularϕSampling, GaussLegendreθRegularϕSampling
 export SurfaceCurrentDensity
+export ElectricMagneticCurrentDensity, electriccurrents, magneticcurrents
+export CurrentTesting, RWGTesting, BCTesting
+export LoveConstraintMap, CalderonProjectorMap, HuygensSourceMap, addconstraint
 export FieldSampling, IrregularFieldSampling, ProbeAntenna, EfieldSampling, HfieldSampling
 export RegularSphericalFieldSampling
 export j_to_sℓm, sℓm_to_j

@@ -166,10 +166,8 @@ function individualcartesianfarfields(
     verbose=false,
 ) where {T<:Real,S<:BEAST.Space{T},C}
     funspace = functionspace(basisfunctions)
-    #TODO: check this factor
-    # factor = complex(zero(R), -k0) / (4π)
-    factor = complex(zero(T), -k0) * Z₀ / (4π) # same factor as for electric currents
-    # factor=1
+    # The coefficients belong to M / Z₀. BEAST evaluates eᵣ × M, the far field is E = jk₀/(4π) eᵣ × M.
+    factor = complex(zero(T), k0) * Z₀ / (4π)
     ffs = localpotential(
         BEAST.MWDoubleLayerFarField3D(; wavenumber=k0),
         pts,
