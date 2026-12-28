@@ -92,6 +92,9 @@ using Test
             include(joinpath("test_MLFMM", "test_mlfmm_far_surfacecurrents.jl"))
             include(joinpath("test_MLFMM", "test_mlfmm_far.jl"))
         end
+        @testset "MLFMM tree" begin
+            include(joinpath("test_MLFMM", "test_mlfmm_tree.jl"))
+        end
         @testset "MLFMM inverse" begin
             include(joinpath("test_MLFMM", "test_mlfmm_inversetrafo.jl"))
         end

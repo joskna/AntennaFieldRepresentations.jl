@@ -377,7 +377,7 @@ function _initialize_tree(
     rootcenter, rootsize = getboundingbox(points)
 
     #ensure that halfsize is 2ᴺ ⋅ minhalfsize
-    halfsize_powerof2 = maximum([0, Integer(ceil(log2(rootsize / minhalfsize)))])
+    halfsize_powerof2 = ceil(Int, log2(max(1, rootsize / minhalfsize)))
     rootsize = 2^halfsize_powerof2 * minhalfsize
 
     root_center = SVector{3,Float64}(rootcenter)
@@ -398,7 +398,7 @@ function _initialize_trees(
     srcrootcenter, srcroothalflength = getboundingbox(sourcepoints)
 
     #ensure that halfsize is 2ᴺ ⋅ minhalfsize
-    halfsize_powerof2 = maximum([0, Integer(ceil(log2(srcroothalflength / minhalfsize)))])
+    halfsize_powerof2 = ceil(Int, log2(max(1, srcroothalflength / minhalfsize)))
     srcroothalflength = 2^halfsize_powerof2 * minhalfsize
 
     # ensure that center is at one corner of sourcebox
@@ -408,8 +408,9 @@ function _initialize_trees(
 
     recroot_center, recroothalflength = getboundingbox(receivepoints)
 
+    # The root box is centered at a corner of the source box and must contain the whole source box
     roothalflength = maximum([
-        srcroothalflength,
+        2 * srcroothalflength,
         recroothalflength + maximum(abs.(sourceroot_center - recroot_center)),
     ])
 
