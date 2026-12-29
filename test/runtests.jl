@@ -8,6 +8,10 @@ using Test
         end
     end
 
+    @testset "DipoleArray farfield" begin
+        include(joinpath("test_DipoleInteractions", "test_dipolearray_farfield.jl"))
+    end
+
     # @testset "DipoleInteractions" verbose=true begin
     #     @testset "Dipole interactions" begin
     #         include(joinpath("test_DipoleInteractions", "test_interactions.jl"))
