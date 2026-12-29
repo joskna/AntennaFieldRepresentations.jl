@@ -31,8 +31,8 @@ MLFMMSource(
     expectedaccuracy = T(1e-3),
     verbose = false,
     minboxlength = π / (2*wavenumber),
-    orderθ = 8,
-    orderϕ = 8,
+    orderθ = nothing,
+    orderϕ = nothing,
     samplingtype::Type{S} = GaussLegendreθRegularϕSampling,
 ) where {T<:Real,S<:SphereSamplingStrategy}
 ```
@@ -46,6 +46,6 @@ The optional keyword arguments are
 - `expectedaccuracy = T(1e-3)`: Defines the desired approximation accuracy for all operations involving the `MLFMMsource`. Mainly affects the number of samples used to store the `PlaneWaveRepresentation`s for each box.
 - `verbose = false`: Determines if (debug) text should be printed to console for all operations involving the `MLFMMSource`.
 - `minboxlength = π / (2 * wavenumber)`: Side length of the smallest box, defaults to half a wavelength. All larger box side lengths are a ``2^n``-multiple of the `minboxlength`.
-- `orderθ=8`: Interpolation order along ``\theta`` for the `ResampleMap`s used to intrpolate from one box level to the next. Only affects `ResampleMaps` with local interpolation strategies. 
-- `orderϕ=8`: Interpolation order along ``\phi`` for the `ResampleMap`s used to intrpolate from one box level to the next. Only affects `ResampleMaps` with local interpolation strategies.
+- `orderθ=nothing`: Interpolation order along ``\theta`` for the `ResampleMap`s used to intrpolate from one box level to the next. Only affects `ResampleMaps` with local interpolation strategies. `nothing` chooses the order from `expectedaccuracy` (8 for `expectedaccuracy ≥ 1e-3`, growing by about 8 per 3 additional digits).
+- `orderϕ=nothing`: Interpolation order along ``\phi`` for the `ResampleMap`s used to intrpolate from one box level to the next. Only affects `ResampleMaps` with local interpolation strategies. `nothing` chooses the order from `expectedaccuracy` like `orderθ`.
 - `samplingtype::Type{SphereSamplingStrategy} = GaussLegendreθRegularϕSampling`: Type of the sampling strategy of the `PlaneWaveRepresentation`s used to represent the accumulated field contributions of each box

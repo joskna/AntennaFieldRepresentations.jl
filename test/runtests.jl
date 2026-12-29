@@ -8,6 +8,10 @@ using Test
         end
     end
 
+    @testset "DipoleArray farfield" begin
+        include(joinpath("test_DipoleInteractions", "test_dipolearray_farfield.jl"))
+    end
+
     # @testset "DipoleInteractions" verbose=true begin
     #     @testset "Dipole interactions" begin
     #         include(joinpath("test_DipoleInteractions", "test_interactions.jl"))
@@ -40,6 +44,9 @@ using Test
         end
         @testset "fastsphericaladjoint" begin
             include(joinpath("test_FastSpherical", "test_fastsphericaladjoint.jl"))
+        end
+        @testset "transmit into SphericalFieldSampling" begin
+            include(joinpath("test_FastSpherical", "test_sphericaltransmit.jl"))
         end
     end
 
@@ -86,14 +93,21 @@ using Test
         end
     end
 
+    @testset "FieldSamplings" begin
+        include(joinpath("test_FieldSamplings", "test_fieldsamplings.jl"))
+    end
+
     @testset verbose = true "Multilevel Fast Multipole Method" begin
         @testset "MLFMMSource" begin
             include(joinpath("test_MLFMM", "test_mlfmm_far.jl"))
             include(joinpath("test_MLFMM", "test_mlfmm_far_surfacecurrents.jl"))
-            include(joinpath("test_MLFMM", "test_mlfmm_far.jl"))
+            # include(joinpath("test_MLFMM", "test_mlfmm_far.jl"))
         end
         @testset "MLFMM inverse" begin
             include(joinpath("test_MLFMM", "test_mlfmm_inversetrafo.jl"))
+        end
+        @testset "MLFMM accuracy" begin
+            include(joinpath("test_MLFMM", "test_mlfmm_accuracy.jl"))
         end
 
         # @testset "Conversions Dipole -> Spherical" begin 
@@ -111,6 +125,8 @@ using Test
 
     @testset "Conditions for surface currents" verbose = true begin
         include(joinpath("test_SurfaceCurrentDensities", "test_currentconditions.jl"))
+    @testset "TransmitMaps" begin
+        include(joinpath("test_OperationMaps", "test_transmitmaps.jl"))
     end
 
     # @testset verbose=true "Interaction Between Field Representations" begin

@@ -217,7 +217,7 @@ Linear map representing a `changerepresentation` operation from a `DipoleArray` 
 - `C <: Complex`
 """
 struct DipoleToSphericalMap{S<:SphericalWaveExpansion,D<:DipoleArray,C<:Complex} <:
-       ChangeRepresentationMap{D,S,C}
+    ChangeRepresentationMap{D,S,C}
     originalrepresentation::D
     targetrepresentation::S
     tempcoeffs::Vector{C}
@@ -360,7 +360,8 @@ function changerepresentation(
 
     map.targetrepresentation .= map * deepcopy(asvector(originalrepresentation))
 
-    return map.targetrepresentation
+    #return map * deepcopy(asvector(originalrepresentation))
+    return  map.targetrepresentation
 end
 # function changerepresentation(
 #     T::Type{SphericalWaveExpansion},
@@ -480,7 +481,7 @@ The resulting `PlaneWaveExpansion` has the same samplingstrategy as the internal
 - `C <: Complex`
 """
 struct SimpleMLFMMSourceToPlaneWaveMap{M<:MLFMMSource,W<:PlaneWaveExpansion,C<:Complex} <:
-       ChangeRepresentationMap{M,W,C}
+    ChangeRepresentationMap{M,W,C}
     mlfmmsource::M
     targetrepresentation::W
 end
@@ -645,7 +646,7 @@ The resulting `PlaneWaveExpansion` has an arbitrary samplingstrategy.
 - `C <: Complex`
 """
 struct CurrentToPlaneWaveMap{D<:SurfaceCurrentDensity,W<:PlaneWaveExpansion,C<:Complex} <:
-       ChangeRepresentationMap{D,W,C}
+    ChangeRepresentationMap{D,W,C}
     originalrepresentation::D
     targetrepresentation::W
     lmap::Matrix{C}

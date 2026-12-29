@@ -27,11 +27,6 @@ const ε₀ = 8.854187812813e-12 # F/m
 const μ₀ = 1.2566370621219e-6 # N/A²
 const Z₀ = sqrt(μ₀ / ε₀) # Ω
 
-"""
-    udot(u::Array{<:Number,1}, v::Array{<:Number,1}) -> Number
-
-Return u⋅v without complex conjugation of u
-"""
 # function udot(u::Array{<:Real,1}, v::Array{<:Real,1})
 #     return u ⋅ v
 # end
@@ -44,6 +39,11 @@ Return u⋅v without complex conjugation of u
 # function udot(u::Array{<:Real,1}, v::Array{<:Complex,1})
 #     return dotu(length(u), complex(u), 1, v, 1)
 # end
+"""
+    udot(u::Array{<:Number,1}, v::Array{<:Number,1}) -> Number
+
+Return u⋅v without complex conjugation of u
+"""
 function udot(u::AbstractVector, v::AbstractVector)
     return transpose(u) * v
 end
@@ -162,6 +162,7 @@ export changerepresentation, transmit
 export OperationMap
 export ChangeRepresentationMap, TransmitMap
 export SphericalFieldSampling, SphericalTransmitMap
+export DirectTransmitMap, MLFMMTransmitMap
 export inverse
 export weightsandsamples, samples
 export interpolate, InterpolateMap, LocalθLocalϕInterpolateMap

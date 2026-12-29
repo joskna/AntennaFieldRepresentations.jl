@@ -448,6 +448,81 @@ function _cutoffparameter(diameter, expectedaccuracy, k0)
 end
 
 """
+    _interpolationorder(expectedaccuracy)
+
+Return the order of the local interpolations between MLFMM levels for the requested accuracy.
+
+The fixed order 8 limits the accuracy of the aggregated far fields to about 1e-5. The order
+grows with the number of requested digits (8 for 3 digits, 16 for 6 digits, 24 for 9 digits).
+"""
+function _interpolationorder(expectedaccuracy)
+    digitsofaccuracy = -log10(expectedaccuracy)
+    return max(8, ceil(Int, 8 * digitsofaccuracy / 3 - 0.01))
+end
+
+"""
+    _transferamplification(uniquetransfers, levelcutoffparameters, wavenumber)
+
+Return an estimate of how strongly the translation operators amplify errors in the aggregated far fields.
+
+The translation operator of level `ℓ` contains the spherical Hankel function ``h_L^{(1)}(kR)``
+with the cutoff parameter `L` of the level. For `L ≲ kR`, ``kR|h_L^{(1)}(kR)| ≈ 1``; for `L > kR`
+it grows super-exponentially with `L`. Errors of the far fields (e.g., interpolation errors) are
+amplified accordingly. The estimate is the maximum of ``kR|h_L^{(1)}(kR)|`` over all levels for
+the shortest translation vector `R` of each level.
+"""
+function _transferamplification(uniquetransfers, levelcutoffparameters, wavenumber)
+    amplification = 0.0
+    for (level, transfers) in enumerate(uniquetransfers)
+        isempty(transfers) && continue
+        kR = wavenumber * minimum(t -> norm(gettransfervector(t)), transfers)
+        L = levelcutoffparameters[level]
+        hL = try
+            abs(sqrt(π / (2 * kR)) * hankelh1(L + 1 / 2, kR))
+        catch
+            Inf
+        end
+        isfinite(hL) || return Inf
+        amplification = max(amplification, kR * hL)
+    end
+    return amplification
+end
+
+"""
+    _count_near_leafpairs(sourcetree, receivetree, sourceisoccupied, receiveisoccupied, numbufferboxes)
+
+Return the number of pairs of occupied source and receive leaf boxes which are separated by
+less than `numbufferboxes` boxes. The MLFMM does not contain their interactions.
+"""
+function _count_near_leafpairs(
+    sourcetree, receivetree, sourceisoccupied, receiveisoccupied, numbufferboxes
+)
+    origin = center(sourcetree, root(sourcetree))
+    # integer grid coordinates of the box centers (in units of halfsize) per level
+    function gridindex(tree, node)
+        return (
+            level(tree, node),
+            Tuple(round.(Int, (center(tree, node) - origin) ./ halfsize(tree, node))),
+        )
+    end
+    sourceleafs = Set(
+        gridindex(sourcetree, node) for node in leafs(sourcetree) if sourceisoccupied[node]
+    )
+    nearpairs = 0
+    offsets = (-numbufferboxes):numbufferboxes
+    for node in leafs(receivetree)
+        receiveisoccupied[node] || continue
+        lvl, (i, j, k) = gridindex(receivetree, node)
+        for di in offsets, dj in offsets, dk in offsets
+            if (lvl, (i + 2di, j + 2dj, k + 2dk)) in sourceleafs
+                nearpairs += 1
+            end
+        end
+    end
+    return nearpairs
+end
+
+"""
     _initializelevelcutoffparameters(tree::MLFMMTrees.AbstractMLFMMTree, expectedaccuracy, wavenumber)
 
 Return list of cutoff parameters for each level in `tree` to represent the node farfields with expected accuracy.
@@ -466,11 +541,6 @@ function _initializelevelcutoffparameters(tree::MLFMMTree, expectedaccuracy, wav
     return cutoffparameters
 end
 
-"""
-    _allocatenodepattern(W::Type{PWS}, tree::MLFMMTree, cutoffparameters::Vector{<:Integer}, [minlevelel::Int]) where {PWS<:PlaneWaveSpectrum}
-
-Allocate memory for intermediate representation of far field patterns for each node in tree. 
-"""
 # function _allocatenodepattern(
 #     W::Type{PlaneWaveExpansion{P,S,C}},
 #     tree::MLFMMTree,
@@ -494,6 +564,11 @@ Allocate memory for intermediate representation of far field patterns for each n
 
 #     return nodepattern
 # end
+"""
+    _allocatenodepattern(W::Type{PWS}, tree::MLFMMTree, cutoffparameters::Vector{<:Integer}, [minlevelel::Int]) where {PWS<:PlaneWaveSpectrum}
+
+Allocate memory for intermediate representation of far field patterns for each node in tree. 
+"""
 function _allocatenodepattern(
     W::Type{PlaneWaveExpansion{P,S,C}},
     tree::MLFMMTree,
@@ -685,7 +760,7 @@ function individualfarfields(
     for kθ in eachindex(θvec), kϕ in eachindex(ϕvec)
         E_FF =
             C(0.0, -k₀) * _dipolefarfieldscalingfactor(E()) / (4π) .*
-            cis.(k₀ * udot.(Ref(eᵣ[kθ, kϕ]), dipoles.positions))
+                cis.(k₀ * udot.(Ref(eᵣ[kθ, kϕ]), dipoles.positions))
         for (i, dir) in enumerate(dipoles.orientations)
             Epolθ, Epolϕ = _dipolefarfieldpolarization(eθ[kθ, kϕ], eϕ[kϕ], dir, E())
             _eθ(basisfunctionfarfields[i])[kθ, kϕ] = E_FF[i] * Epolθ
@@ -794,9 +869,9 @@ function _initializelevelresamplemaps(
     θϕmaptype = θϕResampleMap{θmaptype,ϕmaptype,samplingtype,samplingtype,orderθ,orderϕ,T}
 
     levelresamplemaps = Vector{θϕmaptype}(undef, length(levels) - 1)
-    for level in levels[1:(end - 1)]
+    for level in levels[1:(end-1)]
         level < minlevel && continue
-        Lold = cutoffparameters[level + 1]
+        Lold = cutoffparameters[level+1]
         Lnew = cutoffparameters[level]
 
         oldsampling = _standardsampling(samplingtype, Lold)
@@ -823,7 +898,7 @@ function _initializephaseshifttoparent(
     for level in levels[2:end]
         level < minlevel && continue
 
-        L = cutoffparameters[level - 1]
+        L = cutoffparameters[level-1]
 
         sampling = _standardsampling(samplingtype, L)
         θs, ϕs = samples(sampling)
