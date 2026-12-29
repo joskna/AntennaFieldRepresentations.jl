@@ -659,15 +659,18 @@ function individualfarfields(
     cosp = cos.(ϕvec)
     sinp = sin.(ϕvec)
 
-    eθ = SVector{3}.([
-        [cost[kθ] * cosp[kϕ], cost[kθ] * sinp[kϕ], -sint[kθ]] for
-        kθ in eachindex(θvec), kϕ in eachindex(ϕvec)
-    ])
+    eθ =
+        SVector{
+            3
+        }.([
+            [cost[kθ] * cosp[kϕ], cost[kθ] * sinp[kϕ], -sint[kθ]] for kθ in eachindex(θvec),
+            kϕ in eachindex(ϕvec)
+        ])
     eϕ = SVector{3}.([[-sinp[kϕ], cosp[kϕ], zero(T)] for kϕ in eachindex(ϕvec)])
 
     pts = [
-        point(cosp[kk] * sint[k], sinp[kk] * sint[k], cost[k]) for
-        k in eachindex(θvec), kk in eachindex(ϕvec)
+        point(cosp[kk] * sint[k], sinp[kk] * sint[k], cost[k]) for k in eachindex(θvec),
+        kk in eachindex(ϕvec)
     ]
 
     farfieldmatrices =
@@ -724,15 +727,21 @@ function individualfarfields(
     cosp = cos.(ϕvec)
     sinp = sin.(ϕvec)
 
-    eθ = SVector{3}.([
-        [cost[kθ] * cosp[kϕ], cost[kθ] * sinp[kϕ], -sint[kθ]] for
-        kθ in eachindex(θvec), kϕ in eachindex(ϕvec)
-    ])
+    eθ =
+        SVector{
+            3
+        }.([
+            [cost[kθ] * cosp[kϕ], cost[kθ] * sinp[kϕ], -sint[kθ]] for kθ in eachindex(θvec),
+            kϕ in eachindex(ϕvec)
+        ])
     eϕ = SVector{3}.([[-sinp[kϕ], cosp[kϕ], zero(T)] for kϕ in eachindex(ϕvec)])
-    eᵣ = SVector{3}.([
-        [sint[kθ] * cosp[kϕ], sint[kθ] * sinp[kϕ], cost[kθ]] for
-        kθ in eachindex(θvec), kϕ in eachindex(ϕvec)
-    ])
+    eᵣ =
+        SVector{
+            3
+        }.([
+            [sint[kθ] * cosp[kϕ], sint[kθ] * sinp[kϕ], cost[kθ]] for kθ in eachindex(θvec),
+            kϕ in eachindex(ϕvec)
+        ])
 
     k₀ = dipoles.wavenumber
 

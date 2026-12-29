@@ -259,8 +259,8 @@ function F_sℓm_cartesian(s, ℓ, m, P, R, k0)
     sinp, cosp = sincos(φ)
     Fcartesian =
         [
-            sint * cosp cost * cosp -sinp
-            sint * sinp cost * sinp cosp
+            sint*cosp cost*cosp -sinp
+            sint*sinp cost*sinp cosp
             cost -sint 0
         ] * Fspherical
     return Fcartesian
@@ -289,8 +289,8 @@ function F_sℓm_cartesian_array(
     sinp, cosp = sincos(φ)
     Fcartesian =
         [Fr Fϑ Fφ] * [
-            sint * cosp sint * sinp cost
-            cost * cosp cost * sinp -sint
+            sint*cosp sint*sinp cost
+            cost*cosp cost*sinp -sint
             -sinp cosp 0
         ]
     return convert.(Complex{T}, Fcartesian[:, 1]),
