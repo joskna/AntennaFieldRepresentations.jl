@@ -352,6 +352,12 @@ Return list of `SVector{3}` representing the reference (i.e., center) locations 
 function _getpoints(basisfunctions::SurfaceCurrentDensity)
     return BEAST.positions(basisfunctions.functionspace)
 end
+function _getpoints(basisfunctions::ElectricMagneticCurrentDensity)
+    return [
+        BEAST.positions(basisfunctions.electricspace)
+        BEAST.positions(basisfunctions.magneticspace)
+    ]
+end
 function _getpoints(functionspace)
     return SVector{3}.(functionspace.points)
 end
@@ -699,6 +705,14 @@ function individualfarfields(
         end
     end
     return basisfunctionfarfields
+end
+function individualfarfields(
+    currents::ElectricMagneticCurrentDensity, sampling::Y
+) where {Y<:SphereSamplingStrategy}
+    return [
+        individualfarfields(electriccurrents(currents), sampling)
+        individualfarfields(magneticcurrents(currents), sampling)
+    ]
 end
 function individualfarfields(
     dipoles::DipoleArray{Radiated,E,T,C}, sampling::Y
