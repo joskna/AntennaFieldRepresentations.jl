@@ -98,81 +98,100 @@ function IrregularFieldSampling(
 end
 
 """
-    EfieldSampling(positions::Vector{V})
+    EfieldSampling(positions::Vector{V}, wavenumber::Real)
 
 Returns an `IrregularFieldSampling` struct for sampling the electric field of an `AntennaFieldRepresentation` at given positions with Hertzian dipole probes.
 
-For an input vector `positions` containing `N` position entries, the resulting `IrregularFieldSampling` provides the `S₂₁`-measurement signal in a `N × 3` matrix, 
-where the coloumns correspond to the x-, y-, and z-component of the E-field, respectively.
+For an input vector `positions` containing `N` position entries, the resulting `IrregularFieldSampling` provides the `S₂₁`-measurement signal in a `N × 3` matrix,
+where the columns correspond to the x-, y-, and z-component of the E-field, respectively.
+That is, `reshape(A * aut_field, N, 3)` with `A = AntennaFieldRepresentations.MLFMMTransmitMap(aut_field, EfieldSampling(positions, k0), k0)` approximates `[efield(aut_field, R) for R in positions]` arranged row-wise.
+The probe dipole moments are normalized such that the received signal equals the respective E-field component.
 
-# Input:
-- `positions::Vector{V}` : A vector of 3D position vectors. Julia must be able to `convert` the type `V` into an `SVector{3,T<:Real}`. 
+# Inputs:
+- `positions::Vector{V}` : A vector of 3D position vectors. Julia must be able to `convert` the type `V` into an `SVector{3,T<:Real}`.
+- `wavenumber::Real` : The wavenumber `k₀` of the probes. It must equal the wavenumber of the `AntennaFieldRepresentation` to be sampled, since fast transmission algorithms (e.g. `MLFMMTransmitMap`) evaluate the probe patterns at the probe's wavenumber.
+
+!!! compat
+    The method `EfieldSampling(positions)` without a wavenumber is deprecated. It creates probes with wavenumber zero, which only works for pointwise evaluation via `transmit` but yields wrong (all-zero) results with `MLFMMTransmitMap`.
 """
+function EfieldSampling(positions::Vector{V}, wavenumber::Real) where {V}
+    T = float(eltype(V))
+    probe = ProbeAntenna(
+        HertzArray([zeros(T, 3)], [Complex{T}.([0, 0, 1])], [Complex{T}(2)], T(wavenumber)),
+        zero(T),
+    )
+    return _cartesianfieldsampling(positions, probe, T)
+end
 function EfieldSampling(positions::Vector{V}) where {V}
-    T = eltype(V)
-    pos1 = convert.(SVector{3,T}, positions)
-    pos = [pos1 pos1 pos1]
-
-    tuple1 = convert(Tuple{T,T,T}, Tuple([0, 0, 0])) # for z-oriented dipole
-    tuple2 = convert(Tuple{T,T,T}, Tuple([0, pi / 2, 0])) # for x-oriented dipole
-    tuple3 = convert(Tuple{T,T,T}, Tuple([0, pi / 2, pi / 2])) # for y-oriented dipole
-    eulerangles = Array{Tuple{T,T,T}}(undef, length(positions), 3)
-    for k in size(eulerangles, 1)
-        eulerangles[k, 1] = tuple2
-        eulerangles[k, 2] = tuple3
-        eulerangles[k, 3] = tuple1
-    end
-
-    probeIDs = ones(Int, size(pos))
-    probes = [
-        ProbeAntenna(
-            HertzianArray(
-                [T.([0, 0, 0])], [Complex{T}.([0, 0, 1])], [Complex{T}.(2)], Complex{T}(0.0)
-            ),
-            0.0,
-        ),
-    ]
-
-    return IrregularFieldSampling(pos, eulerangles, probeIDs, probes)
+    Base.depwarn(
+        "`EfieldSampling(positions)` is deprecated, use `EfieldSampling(positions, wavenumber)` instead. " *
+        "Without a wavenumber, the probes have wavenumber zero and `MLFMMTransmitMap` returns wrong results.",
+        :EfieldSampling,
+    )
+    return EfieldSampling(positions, zero(float(eltype(V))))
 end
 
 """
-    HfieldSampling(positions::Vector{V})
+    HfieldSampling(positions::Vector{V}, wavenumber::Real)
 
 Returns an `IrregularFieldSampling` struct for sampling the magnetic field of an `AntennaFieldRepresentation` at given positions with Fitzgerald dipole probes.
 
-For an input vector `positions` containing `N` position entries, the resulting `IrregularFieldSampling` provides the `S₂₁`-measurement signal in a `N × 3` matrix, 
-where the coloumns correspond to the x-, y-, and z-component of the H-field, respectively.
+For an input vector `positions` containing `N` position entries, the resulting `IrregularFieldSampling` provides the `S₂₁`-measurement signal in a `N × 3` matrix,
+where the columns correspond to the x-, y-, and z-component of the H-field, respectively.
+That is, `reshape(A * aut_field, N, 3)` with `A = AntennaFieldRepresentations.MLFMMTransmitMap(aut_field, HfieldSampling(positions, k0), k0)` approximates `[hfield(aut_field, R) for R in positions]` arranged row-wise.
+The probe dipole moments are normalized such that the received signal equals the respective H-field component
+(a Fitzgerald dipole with magnetic moment `Iₘ ℓ` receives `-0.5 Iₘ ℓ ⋅ H`, hence the probes have the dipole moment `-2`).
 
-# Input:
-- `positions::Vector{V}` : A vector of 3D position vectors. Julia must be able to `convert` the type `V` into an `SVector{3,T<:Real}`. 
+# Inputs:
+- `positions::Vector{V}` : A vector of 3D position vectors. Julia must be able to `convert` the type `V` into an `SVector{3,T<:Real}`.
+- `wavenumber::Real` : The wavenumber `k₀` of the probes. It must equal the wavenumber of the `AntennaFieldRepresentation` to be sampled, since fast transmission algorithms (e.g. `MLFMMTransmitMap`) evaluate the probe patterns at the probe's wavenumber.
+
+!!! compat
+    The method `HfieldSampling(positions)` without a wavenumber is deprecated. It creates probes with wavenumber zero, which only works for pointwise evaluation via `transmit` but yields wrong (all-zero) results with `MLFMMTransmitMap`.
 """
+function HfieldSampling(positions::Vector{V}, wavenumber::Real) where {V}
+    T = float(eltype(V))
+    probe = ProbeAntenna(
+        FitzgeraldArray(
+            [zeros(T, 3)], [Complex{T}.([0, 0, 1])], [Complex{T}(-2)], T(wavenumber)
+        ),
+        zero(T),
+    )
+    return _cartesianfieldsampling(positions, probe, T)
+end
 function HfieldSampling(positions::Vector{V}) where {V}
-    T = eltype(V)
+    Base.depwarn(
+        "`HfieldSampling(positions)` is deprecated, use `HfieldSampling(positions, wavenumber)` instead. " *
+        "Without a wavenumber, the probes have wavenumber zero and `MLFMMTransmitMap` returns wrong results.",
+        :HfieldSampling,
+    )
+    return HfieldSampling(positions, zero(float(eltype(V))))
+end
+
+"""
+    _cartesianfieldsampling(positions::Vector, probe::ProbeAntenna, T::Type{<:Real})
+
+Return an `IrregularFieldSampling` of size `length(positions) × 3`, where the z-oriented dipole `probe`
+is rotated into x-, y-, and z-direction in the first, second, and third column, respectively.
+"""
+function _cartesianfieldsampling(
+    positions::Vector, probe::ProbeAntenna, ::Type{T}
+) where {T}
     pos1 = convert.(SVector{3,T}, positions)
     pos = [pos1 pos1 pos1]
 
-    tuple1 = convert(Tuple{T,T,T}, Tuple([0, 0, 0])) # for z-oriented dipole
-    tuple2 = convert(Tuple{T,T,T}, Tuple([0, pi / 2, 0])) # for x-oriented dipole
-    tuple3 = convert(Tuple{T,T,T}, Tuple([0, pi / 2, pi / 2])) # for y-oriented dipole
+    tuple1 = convert(Tuple{T,T,T}, (0, pi / 2, 0)) # for x-oriented dipole
+    tuple2 = convert(Tuple{T,T,T}, (0, pi / 2, pi / 2)) # for y-oriented dipole
+    tuple3 = convert(Tuple{T,T,T}, (0, 0, 0)) # for z-oriented dipole
     eulerangles = Array{Tuple{T,T,T}}(undef, length(positions), 3)
-    for k in size(eulerangles, 1)
-        eulerangles[k, 1] = tuple2
-        eulerangles[k, 2] = tuple3
-        eulerangles[k, 3] = tuple1
+    for k in 1:size(eulerangles, 1)
+        eulerangles[k, 1] = tuple1
+        eulerangles[k, 2] = tuple2
+        eulerangles[k, 3] = tuple3
     end
 
     probeIDs = ones(Int, size(pos))
-    probes = [
-        ProbeAntenna(
-            FitzgeraldArray(
-                [T.([0, 0, 0])], [Complex{T}.([0, 0, 1])], [Complex{T}.(2)], Complex{T}(0.0)
-            ),
-            0.0,
-        ),
-    ]
-
-    return IrregularFieldSampling(pos, eulerangles, probeIDs, probes)
+    return IrregularFieldSampling(pos, eulerangles, probeIDs, [probe])
 end
 
 # """
