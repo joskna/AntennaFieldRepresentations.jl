@@ -358,9 +358,10 @@ function changerepresentation(
 ) where {A<:AntennaFieldRepresentation,A2<:AntennaFieldRepresentation}
     map = ChangeRepresentationMap(T, originalrepresentation; kwargs...)
 
-    # map.targetrepresentation .= map * deepcopy(asvector(originalrepresentation))
+    map.targetrepresentation .= map * deepcopy(asvector(originalrepresentation))
 
-    return map * deepcopy(asvector(originalrepresentation))
+    #return map * deepcopy(asvector(originalrepresentation))
+    return  map.targetrepresentation
 end
 # function changerepresentation(
 #     T::Type{SphericalWaveExpansion},
