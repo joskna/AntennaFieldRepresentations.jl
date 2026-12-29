@@ -52,7 +52,8 @@ function _checkhuygenssurface(space::BEAST.Space)
         throw(ArgumentError("the Huygens surface must be closed"))
     signedvolume = sum(mesh) do cell
         center = CompScienceMeshes.center(CompScienceMeshes.chart(mesh, cell))
-        return udot(CompScienceMeshes.cartesian(center), CompScienceMeshes.normal(center)) * CompScienceMeshes.volume(CompScienceMeshes.chart(mesh, cell))
+        return udot(CompScienceMeshes.cartesian(center), CompScienceMeshes.normal(center)) *
+               CompScienceMeshes.volume(CompScienceMeshes.chart(mesh, cell))
     end
     signedvolume > 0 ||
         throw(ArgumentError("the normal vectors of the Huygens surface must point outward"))
@@ -193,7 +194,7 @@ function _calderonprojector(
     K = Matrix{C}(BEAST.assemble(Maxwell3D.doublelayer(; wavenumber=k0), space, space))
     T = rotation * (gram \ T)
     K = rotation * (gram \ K)
-    return [(I / 2+K) T; -T (I / 2+K)]
+    return [(I / 2 + K) T; -T (I / 2 + K)]
 end
 
 """

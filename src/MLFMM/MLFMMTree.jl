@@ -74,7 +74,7 @@ function addpoints!(
         router = ClusterTrees.Octrees.Router(smallestboxsize, points[i])
         root_state = root(tree), rootcenter, rootsize, 1, 1
         ClusterTrees.update!(tree, root_state, i, router) do tree, node, datacontent
-            push!(data(tree, node).values, datacontent)
+            return push!(data(tree, node).values, datacontent)
         end
     end
 end

@@ -435,7 +435,7 @@ function _expandθmodes_ad!(
                             conj.(
                                 Δℓ[Δmθind, Δμind] *
                                 Δℓ[Δmθind, Δmind] *
-                                _complexunitpower(m - μ)
+                                _complexunitpower(m - μ),
                             ) * v_[mθind, mind, μind]
                     end
                 else
@@ -446,7 +446,7 @@ function _expandθmodes_ad!(
                             conj.(
                                 Δℓ[Δmθind, Δμind] *
                                 Δℓ[Δmθind, Δmind] *
-                                _complexunitpower(m - μ)
+                                _complexunitpower(m - μ),
                             ) * v_[mθind, mind, μind]
                     end
                 end

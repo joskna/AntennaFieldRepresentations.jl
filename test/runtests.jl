@@ -128,6 +128,7 @@ using Test
 
     @testset "Conditions for surface currents" verbose = true begin
         include(joinpath("test_SurfaceCurrentDensities", "test_currentconditions.jl"))
+    end
     @testset "TransmitMaps" begin
         include(joinpath("test_OperationMaps", "test_transmitmaps.jl"))
     end

@@ -659,18 +659,15 @@ function individualfarfields(
     cosp = cos.(ϕvec)
     sinp = sin.(ϕvec)
 
-    eθ =
-        SVector{
-            3
-        }.([
-            [cost[kθ] * cosp[kϕ], cost[kθ] * sinp[kϕ], -sint[kθ]] for kθ in eachindex(θvec),
-            kϕ in eachindex(ϕvec)
-        ])
+    eθ = SVector{3}.([
+        [cost[kθ] * cosp[kϕ], cost[kθ] * sinp[kϕ], -sint[kθ]] for
+        kθ in eachindex(θvec), kϕ in eachindex(ϕvec)
+    ])
     eϕ = SVector{3}.([[-sinp[kϕ], cosp[kϕ], zero(T)] for kϕ in eachindex(ϕvec)])
 
     pts = [
-        point(cosp[kk] * sint[k], sinp[kk] * sint[k], cost[k]) for k in eachindex(θvec),
-        kk in eachindex(ϕvec)
+        point(cosp[kk] * sint[k], sinp[kk] * sint[k], cost[k]) for
+        k in eachindex(θvec), kk in eachindex(ϕvec)
     ]
 
     farfieldmatrices =
@@ -727,21 +724,15 @@ function individualfarfields(
     cosp = cos.(ϕvec)
     sinp = sin.(ϕvec)
 
-    eθ =
-        SVector{
-            3
-        }.([
-            [cost[kθ] * cosp[kϕ], cost[kθ] * sinp[kϕ], -sint[kθ]] for kθ in eachindex(θvec),
-            kϕ in eachindex(ϕvec)
-        ])
+    eθ = SVector{3}.([
+        [cost[kθ] * cosp[kϕ], cost[kθ] * sinp[kϕ], -sint[kθ]] for
+        kθ in eachindex(θvec), kϕ in eachindex(ϕvec)
+    ])
     eϕ = SVector{3}.([[-sinp[kϕ], cosp[kϕ], zero(T)] for kϕ in eachindex(ϕvec)])
-    eᵣ =
-        SVector{
-            3
-        }.([
-            [sint[kθ] * cosp[kϕ], sint[kθ] * sinp[kϕ], cost[kθ]] for kθ in eachindex(θvec),
-            kϕ in eachindex(ϕvec)
-        ])
+    eᵣ = SVector{3}.([
+        [sint[kθ] * cosp[kϕ], sint[kθ] * sinp[kϕ], cost[kθ]] for
+        kθ in eachindex(θvec), kϕ in eachindex(ϕvec)
+    ])
 
     k₀ = dipoles.wavenumber
 
@@ -761,7 +752,7 @@ function individualfarfields(
     for kθ in eachindex(θvec), kϕ in eachindex(ϕvec)
         E_FF =
             C(0.0, -k₀) * _dipolefarfieldscalingfactor(E()) / (4π) .*
-                cis.(k₀ * udot.(Ref(eᵣ[kθ, kϕ]), dipoles.positions))
+            cis.(k₀ * udot.(Ref(eᵣ[kθ, kϕ]), dipoles.positions))
         for (i, dir) in enumerate(dipoles.orientations)
             Epolθ, Epolϕ = _dipolefarfieldpolarization(eθ[kθ, kϕ], eϕ[kϕ], dir, E())
             _eθ(basisfunctionfarfields[i])[kθ, kϕ] = E_FF[i] * Epolθ
@@ -870,9 +861,9 @@ function _initializelevelresamplemaps(
     θϕmaptype = θϕResampleMap{θmaptype,ϕmaptype,samplingtype,samplingtype,orderθ,orderϕ,T}
 
     levelresamplemaps = Vector{θϕmaptype}(undef, length(levels) - 1)
-    for level in levels[1:(end-1)]
+    for level in levels[1:(end - 1)]
         level < minlevel && continue
-        Lold = cutoffparameters[level+1]
+        Lold = cutoffparameters[level + 1]
         Lnew = cutoffparameters[level]
 
         oldsampling = _standardsampling(samplingtype, Lold)
@@ -899,7 +890,7 @@ function _initializephaseshifttoparent(
     for level in levels[2:end]
         level < minlevel && continue
 
-        L = cutoffparameters[level-1]
+        L = cutoffparameters[level - 1]
 
         sampling = _standardsampling(samplingtype, L)
         θs, ϕs = samples(sampling)

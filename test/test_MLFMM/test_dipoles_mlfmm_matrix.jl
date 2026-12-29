@@ -51,12 +51,12 @@ radius = 20λ
 
 positions = [
     [
-        radius * [sin(θ) * cos(ϕ), sin(θ) * sin(ϕ), cos(θ)] + [3 * λ, 0.0, 0.0] for θ in θs,
-        ϕ in ϕs
+        radius * [sin(θ) * cos(ϕ), sin(θ) * sin(ϕ), cos(θ)] + [3 * λ, 0.0, 0.0] for
+        θ in θs, ϕ in ϕs
     ]
     [
-        radius * [sin(θ) * cos(ϕ), sin(θ) * sin(ϕ), cos(θ)] + [3 * λ, 0.0, 0.0] for θ in θs,
-        ϕ in ϕs
+        radius * [sin(θ) * cos(ϕ), sin(θ) * sin(ϕ), cos(θ)] + [3 * λ, 0.0, 0.0] for
+        θ in θs, ϕ in ϕs
     ]
 ]
 

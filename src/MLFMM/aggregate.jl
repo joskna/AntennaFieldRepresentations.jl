@@ -339,8 +339,9 @@ function _aggregate_to_farfield!(A::MLFMMSource)
     _aggregate_to_minlevel!(A; min_aggregationlevel=level(A.tree, A.rootnode))
     _eθ(A.nodefarfields[A.rootnode]) .=
         _eθ(A.nodefarfields[A.rootnode]) .* A.globalphaseshift
-    return _eϕ(A.nodefarfields[A.rootnode]) .=
+    _eϕ(A.nodefarfields[A.rootnode]) .=
         _eϕ(A.nodefarfields[A.rootnode]) .* A.globalphaseshift
+    return nothing
 end
 """
     _adjoint_aggregate_to_farfield!(A::MLFMMSource; min_aggregationlevel::Integer=0)

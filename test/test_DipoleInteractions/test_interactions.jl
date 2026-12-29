@@ -59,7 +59,9 @@ for kf in eachindex(fvec)
     # import.AntennaDipoleInteractions.DipoleInteractionMatrix
     A = DipoleInteractionMatrix(sourcelist, probelist, k0)
     @test A[1:2, 2:3] == [
-        transmission(sourcelist[2], probelist[1], k0) transmission(sourcelist[3], probelist[1], k0)
+        transmission(sourcelist[2], probelist[1], k0) transmission(
+            sourcelist[3], probelist[1], k0
+        )
         transmission(sourcelist[2], probelist[2], k0) transmission(sourcelist[3], probelist[2], k0)
     ]
 

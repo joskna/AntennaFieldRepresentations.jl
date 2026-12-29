@@ -7,8 +7,8 @@ k0 = 2 * pi / λ
 
 # small radiating dipole array (source)
 dippositions = vec([
-    [x, y, z] for x in (-0.25λ):(λ / 4):(0.25λ), y in (-0.25λ):(λ / 4):(0.0),
-    z in (-0.5λ):(λ / 4):(0.5λ)
+    [x, y, z] for
+    x in (-0.25λ):(λ / 4):(0.25λ), y in (-0.25λ):(λ / 4):(0.0), z in (-0.5λ):(λ / 4):(0.5λ)
 ])
 dipoles = AntennaFieldRepresentations.rotate(
     HertzArray(
