@@ -20,8 +20,32 @@ struct MLFMMReceive{M<:ResampleMap,Y<:SphereSamplingStrategy,C,X<:MLFMMTree}
     buffer::Vector{C}
 end
 
-# TODO: docstrings
 # TODO: Keep original representation in inputbuffer for later reference
+"""
+    MLFMMTransmitMap{A,F,M,Y,C,X,TP} <: TransmitMap{A,F,C}
+
+Linear map which corresponds to a `transmit` method between an `AntennaFieldRepresentation{Radiated}` (`DipoleArray` or `SurfaceCurrentDensity`) and an `IrregularFieldSampling`.
+The transmission is computed with the Multilevel Fast Multipole Method (MLFMM).
+
+!!! note
+    The MLFMM only accounts for interactions between boxes which are sufficiently well separated.
+    Sources and probes must therefore be separated by at least `num_bufferboxes` empty boxes, i.e., no near-field interactions are computed.
+
+Construct an `MLFMMTransmitMap` via [`TransmitMap`](@ref) or the constructor
+
+    MLFMMTransmitMap(basisfunctions, fieldsampling::IrregularFieldSampling, wavenumber; kwargs...)
+
+The available keyword arguments (e.g., `expectedaccuracy`, `minboxlength`, `num_bufferboxes`) are described in the "MLFMMTransmitMaps" section of the documentation.
+
+# Type Parameters
+- `A <: AntennaFieldRepresentation`
+- `F <: FieldSampling`
+- `M <: ResampleMap`
+- `Y <: SphereSamplingStrategy`
+- `C <: Complex`
+- `X <: MLFMMTree`
+- `TP <: AbstractTransfer`
+"""
 struct MLFMMTransmitMap{
     A<:AntennaFieldRepresentation,
     F<:FieldSampling,
@@ -288,6 +312,21 @@ function MLFMMTransmitMap(
     verbose && println("------------------------------")
 
     return transmap
+end
+
+"""
+    TransmitMap(aut_field::Union{DipoleArray{Radiated}, SurfaceCurrentDensity{Radiated}}, fs::IrregularFieldSampling; kwargs...)
+
+Return an [`MLFMMTransmitMap`](@ref) between `aut_field` and the `IrregularFieldSampling` `fs`.
+
+All keyword arguments (e.g., `expectedaccuracy`) are passed on to the `MLFMMTransmitMap` constructor.
+"""
+function TransmitMap(
+    aut_field::Union{DipoleArray{Radiated},SurfaceCurrentDensity{Radiated}},
+    fs::IrregularFieldSampling;
+    kwargs...,
+)
+    return MLFMMTransmitMap(aut_field, fs, getwavenumber(aut_field); kwargs...)
 end
 
 function _show_memory(A::MLFMMTransmitMap)

@@ -499,3 +499,113 @@ end
 function inverse(istm::InverseSphericalTransmitMap)
     return SphericalTransmitMap(istm.swe, istm.fs)
 end
+
+"""
+    DirectTransmitMap{A,F,C} <: TransmitMap{A,F,C}
+
+Linear map which corresponds to a `transmit` method between an `AntennaFieldRepresentation{Radiated}` and an `IrregularFieldSampling`.
+
+The probe output at each sample position is computed directly by evaluating the field of the `AntennaFieldRepresentation` at the location of the (rotated) probe antenna.
+The `M` rotated probes of the `IrregularFieldSampling` are precomputed once during construction.
+
+The forward product requires `M` pointwise transmission evaluations.
+The `adjoint` and `transpose` products are computed with the dense `M × N` matrix of the map,
+which is assembled column by column on first use (i.e., `N` forward products with `N⋅M` pointwise transmission evaluations) and cached afterwards.
+The `DirectTransmitMap` is therefore intended for moderate numbers of coefficients `N` and samples `M`.
+
+# Type Parameters
+- `A <: AntennaFieldRepresentation{Radiated}`
+- `F <: IrregularFieldSampling`
+- `C <: Complex`
+"""
+struct DirectTransmitMap{
+    A<:AntennaFieldRepresentation{Radiated},
+    F<:IrregularFieldSampling,
+    C<:Complex,
+    P<:ProbeAntenna,
+} <: TransmitMap{A,F,C}
+    inputbuffer::A
+    fs::F
+    rotatedprobes::Vector{P}
+    densematrix::Base.RefValue{Matrix{C}}
+end
+function Base.size(dtm::DirectTransmitMap)
+    return length(dtm.fs), length(dtm.inputbuffer)
+end
+
+"""
+    DirectTransmitMap(aut_field::AntennaFieldRepresentation{Radiated}, fs::IrregularFieldSampling)
+
+Construct a `DirectTransmitMap` between the coefficients of `aut_field` and the probe outputs of `fs`.
+
+The coefficients of `aut_field` are copied into an internal buffer, i.e., `aut_field` itself is never modified by the map.
+"""
+function DirectTransmitMap(
+    aut_field::AntennaFieldRepresentation{Radiated,C}, fs::IrregularFieldSampling
+) where {C<:Complex}
+    inputbuffer = similar(aut_field)
+    inputbuffer .= aut_field
+
+    rotatedprobes = [
+        ProbeAntenna(
+            rotate(fs.probes[fs.probeIDs[k]].aut_field, fs.eulerangles[k]...),
+            fs.probes[fs.probeIDs[k]].probesize,
+        ) for k in eachindex(fs.positions)
+    ]
+
+    return DirectTransmitMap{typeof(inputbuffer),typeof(fs),C,eltype(rotatedprobes)}(
+        inputbuffer, fs, rotatedprobes, Ref(Matrix{C}(undef, 0, 0))
+    )
+end
+
+"""
+    TransmitMap(aut_field::Union{SphericalWaveExpansion{Radiated}, PlaneWaveExpansion{Radiated}}, fs::IrregularFieldSampling)
+
+Return a [`DirectTransmitMap`](@ref) between `aut_field` and the `IrregularFieldSampling` `fs`.
+"""
+function TransmitMap(
+    aut_field::Union{SphericalWaveExpansion{Radiated},PlaneWaveExpansion{Radiated}},
+    fs::IrregularFieldSampling,
+)
+    return DirectTransmitMap(aut_field, fs)
+end
+
+function LinearMaps._unsafe_mul!(y, dtm::DirectTransmitMap, x::AbstractVector)
+    dtm.inputbuffer .= x
+    for k in eachindex(y, dtm.rotatedprobes)
+        y[k] = transmit(dtm.inputbuffer, dtm.rotatedprobes[k], dtm.fs.positions[k])
+    end
+    return y
+end
+
+"""
+    _densematrix!(dtm::DirectTransmitMap)
+
+Return the dense matrix of `dtm`. The matrix is assembled column by column on first call and cached in `dtm`.
+"""
+function _densematrix!(dtm::DirectTransmitMap{A,F,C}) where {A,F,C}
+    if size(dtm.densematrix[]) != size(dtm)
+        M, N = size(dtm)
+        densematrix = Matrix{C}(undef, M, N)
+        unitvector = zeros(C, N)
+        for n in 1:N
+            unitvector[n] = one(C)
+            LinearMaps._unsafe_mul!(view(densematrix, :, n), dtm, unitvector)
+            unitvector[n] = zero(C)
+        end
+        dtm.densematrix[] = densematrix
+    end
+    return dtm.densematrix[]
+end
+
+function LinearMaps._unsafe_mul!(
+    y, dtm_ad::LinearMaps.AdjointMap{C,<:DirectTransmitMap{A,F,C}}, x::AbstractVector
+) where {A,F,C}
+    return mul!(y, adjoint(_densematrix!(dtm_ad.lmap)), x)
+end
+
+function LinearMaps._unsafe_mul!(
+    y, dtm_tr::LinearMaps.TransposeMap{C,<:DirectTransmitMap{A,F,C}}, x::AbstractVector
+) where {A,F,C}
+    return mul!(y, transpose(_densematrix!(dtm_tr.lmap)), x)
+end
