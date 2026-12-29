@@ -460,11 +460,6 @@ function _initializelevelcutoffparameters(tree::MLFMMTree, expectedaccuracy, wav
     return cutoffparameters
 end
 
-"""
-    _allocatenodepattern(W::Type{PWS}, tree::MLFMMTree, cutoffparameters::Vector{<:Integer}, [minlevelel::Int]) where {PWS<:PlaneWaveSpectrum}
-
-Allocate memory for intermediate representation of far field patterns for each node in tree. 
-"""
 # function _allocatenodepattern(
 #     W::Type{PlaneWaveExpansion{P,S,C}},
 #     tree::MLFMMTree,
@@ -488,6 +483,11 @@ Allocate memory for intermediate representation of far field patterns for each n
 
 #     return nodepattern
 # end
+"""
+    _allocatenodepattern(W::Type{PWS}, tree::MLFMMTree, cutoffparameters::Vector{<:Integer}, [minlevelel::Int]) where {PWS<:PlaneWaveSpectrum}
+
+Allocate memory for intermediate representation of far field patterns for each node in tree. 
+"""
 function _allocatenodepattern(
     W::Type{PlaneWaveExpansion{P,S,C}},
     tree::MLFMMTree,
@@ -671,7 +671,7 @@ function individualfarfields(
     for kθ in eachindex(θvec), kϕ in eachindex(ϕvec)
         E_FF =
             C(0.0, -k₀) * _dipolefarfieldscalingfactor(E()) / (4π) .*
-            cis.(k₀ * udot.(Ref(eᵣ[kθ, kϕ]), dipoles.positions))
+                cis.(k₀ * udot.(Ref(eᵣ[kθ, kϕ]), dipoles.positions))
         for (i, dir) in enumerate(dipoles.orientations)
             Epolθ, Epolϕ = _dipolefarfieldpolarization(eθ[kθ, kϕ], eϕ[kϕ], dir, E())
             _eθ(basisfunctionfarfields[i])[kθ, kϕ] = E_FF[i] * Epolθ
@@ -780,9 +780,9 @@ function _initializelevelresamplemaps(
     θϕmaptype = θϕResampleMap{θmaptype,ϕmaptype,samplingtype,samplingtype,orderθ,orderϕ,T}
 
     levelresamplemaps = Vector{θϕmaptype}(undef, length(levels) - 1)
-    for level in levels[1:(end - 1)]
+    for level in levels[1:(end-1)]
         level < minlevel && continue
-        Lold = cutoffparameters[level + 1]
+        Lold = cutoffparameters[level+1]
         Lnew = cutoffparameters[level]
 
         oldsampling = _standardsampling(samplingtype, Lold)
@@ -809,7 +809,7 @@ function _initializephaseshifttoparent(
     for level in levels[2:end]
         level < minlevel && continue
 
-        L = cutoffparameters[level - 1]
+        L = cutoffparameters[level-1]
 
         sampling = _standardsampling(samplingtype, L)
         θs, ϕs = samples(sampling)
