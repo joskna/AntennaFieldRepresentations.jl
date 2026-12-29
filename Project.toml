@@ -1,6 +1,6 @@
 name = "AntennaFieldRepresentations"
 uuid = "28938b31-3778-4757-998f-436de032caa4"
-version = "0.0.2"
+version = "0.1.0"
 authors = ["Josef Knapp <josef.knapp@tum.de>, Danijel Jukic, and Simon B.Adrian"]
 
 [deps]
