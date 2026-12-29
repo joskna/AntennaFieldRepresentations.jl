@@ -244,10 +244,18 @@ function Base.similar(fs::SphericalFieldSampling)
     )
 end
 
-function transmit(aut_field::AntennaFieldRepresentation, fs::SphericalFieldSampling)
-    stm = SphericalTransmitMap(swe, fs)
-    stm.swe .= αtoβ(stm.swe)
-    y = asvector(fastsphericalforward!(stm))
-    stm.swe .= βtoα(stm.swe)
-    return y
+"""
+    transmit(aut_field::AntennaFieldRepresentation{Radiated}, fs::SphericalFieldSampling)
+
+Return the `S₂₁`-values of the spherical field sampling `fs` for the radiated field `aut_field`.
+
+`aut_field` is converted into a `SphericalWaveExpansion` with the mode order of the incident
+probe coefficients of `fs`; higher-order modes of the AUT do not couple to the probe.
+"""
+function transmit(
+    aut_field::AntennaFieldRepresentation{Radiated}, fs::SphericalFieldSampling
+)
+    _, Lmax, _ = j_to_sℓm(length(fs.incidentcoefficients))
+    swe = changerepresentation(SphericalWaveExpansion, aut_field; L=Lmax)
+    return transmit(swe, fs)
 end
