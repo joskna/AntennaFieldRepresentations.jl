@@ -657,14 +657,14 @@ function _storage_fastspherical(
     Jθoversampled = Jθ
     oversamplingfactorθ = 1
     if 2 * L + 1 > Jθ
-        oversamplingfactorθ = (2 * L + 1 ÷ Jθ) + 1
+        oversamplingfactorθ = cld(2 * L + 1, Jθ)
         Jθoversampled = oversamplingfactorθ * Jθ
     end
 
     Jϕoversampled = Jϕ
     oversamplingfactorϕ = 1
     if 2 * L + 1 > Jϕ
-        oversamplingfactorϕ = (2 * L + 1 ÷ Jϕ) + 1
+        oversamplingfactorϕ = cld(2 * L + 1, Jϕ)
         Jϕoversampled = oversamplingfactorϕ * Jϕ
     end
 
@@ -798,7 +798,7 @@ function _storage_fastspherical_irregularθ(
     Jϕoversampled = Jϕ
     oversamplingfactorϕ = 1
     if 2 * L + 1 > Jϕ
-        oversamplingfactorϕ = (2 * L + 1 ÷ Jϕ) + 1
+        oversamplingfactorϕ = cld(2 * L + 1, Jϕ)
         Jϕoversampled = oversamplingfactorϕ * Jϕ
     end
 

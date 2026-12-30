@@ -142,17 +142,20 @@ for Jextraθ in 0:1, Jextraϕ in 0:1
     end
 end
 
-# fewer ϕ-samples than modes with Gauss sampling: the adjoint oversamples ϕ inside
-let
+# fewer samples than modes: the transforms oversample inside, by the smallest factor which holds all modes
+for (samplingstrategy, oversampledθ) in (
+    (RegularθRegularϕSampling(2Lmax - 2, 2Lmax - 3), true),
+    (GaussLegendreθRegularϕSampling(Lmax + 1, 2Lmax - 3), false),
+)
     M = AntennaFieldRepresentations.SphericalTransmitMap(
-        swe,
-        SphericalFieldSampling(
-            GaussLegendreθRegularϕSampling(Lmax + 1, 2Lmax - 3), αincext
-        ),
+        swe, SphericalFieldSampling(samplingstrategy, αincext)
     )
     x, y = randn(ComplexF64, size(M, 2)), randn(ComplexF64, size(M, 1))
     forward, backward = copy(M * x), copy(adjoint(M) * y)
     @test copy(adjoint(M) * y) == backward
     @test copy(M * x) == forward
     @test dot(y, forward) ≈ dot(backward, x)
+    # twice the given number of samples is enough here
+    oversampledθ && @test size(M.v_, 1) == 2 * samplingstrategy.Jθ
+    @test size(M.v, 2) == 2 * samplingstrategy.Jϕ
 end
