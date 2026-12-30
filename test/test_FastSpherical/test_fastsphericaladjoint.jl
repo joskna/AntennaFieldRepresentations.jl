@@ -141,3 +141,18 @@ for Jextraθ in 0:1, Jextraϕ in 0:1
         @test dot(y, first_) ≈ dot(firstadjoint, x)
     end
 end
+
+# fewer ϕ-samples than modes with Gauss sampling: the adjoint oversamples ϕ inside
+let
+    M = AntennaFieldRepresentations.SphericalTransmitMap(
+        swe,
+        SphericalFieldSampling(
+            GaussLegendreθRegularϕSampling(Lmax + 1, 2Lmax - 3), αincext
+        ),
+    )
+    x, y = randn(ComplexF64, size(M, 2)), randn(ComplexF64, size(M, 1))
+    forward, backward = copy(M * x), copy(adjoint(M) * y)
+    @test copy(adjoint(M) * y) == backward
+    @test copy(M * x) == forward
+    @test dot(y, forward) ≈ dot(backward, x)
+end

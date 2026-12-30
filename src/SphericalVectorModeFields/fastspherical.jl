@@ -1209,6 +1209,7 @@ function fastsphericalforward_ad!(
 ) where {C}
     # First-order probe, irregular sampling in θ
     oversamplingfactorϕ = Jϕoversampled ÷ Jϕ
+    fill!(v, zero(C)) # the columns between the samples still hold the last product
     view(v, :, 1:oversamplingfactorϕ:Jϕoversampled, :) .= _χmodes_to_S12_ad!(
         S21, view(v, :, 1:oversamplingfactorϕ:Jϕoversampled, :); firstorder=true
     )
