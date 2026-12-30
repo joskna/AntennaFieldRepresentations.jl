@@ -130,4 +130,14 @@ for Jextraθ in 0:1, Jextraϕ in 0:1
     end
 
     @test norm(A' .- Aᴴ) / norm(A) < 1e-14
+
+    # a map gives the same result in every product, also after the adjoint one
+    for M in (stm, stmarborder, stmgauss)
+        x, y = randn(ComplexF64, size(M, 2)), randn(ComplexF64, size(M, 1))
+        first_, firstadjoint = copy(M * x), copy(adjoint(M) * y)
+        @test copy(M * x) == first_
+        @test copy(adjoint(M) * y) == firstadjoint
+        @test copy(M * x) == first_
+        @test dot(y, first_) ≈ dot(firstadjoint, x)
+    end
 end

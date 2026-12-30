@@ -707,6 +707,7 @@ function _storage_fastspherical(
 end
 
 function _expandirregularθ!(L, u, v_, cosmθ, sinmθ, Δ)
+    fill!(v_, 0) # it still holds the last product
     for ℓ in 1:L
         Δℓ = Δ[ℓ]
 
