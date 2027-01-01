@@ -192,3 +192,12 @@ swe_dipoles = changerepresentation(
     SphericalWaveExpansion, pws_dipoles; L=equivalentorder(swe_currents)
 )
 @test norm(swe_currents - swe_dipoles) ./ norm(swe_dipoles) < 0.02
+
+# Regression test: `spatialshift` moved surface currents by -R instead of R
+let
+    R = [0.4, -1.3, 0.7]
+    θ, ϕ = 0.7, 2.1
+    phase = cis(k0 * dot([sin(θ) * cos(ϕ), sin(θ) * sin(ϕ), cos(θ)], R))
+    shifted = spatialshift(currents, R)
+    @test collect(farfield(shifted, (θ, ϕ))) ≈ phase * collect(farfield(currents, (θ, ϕ)))
+end
