@@ -94,3 +94,15 @@ for ϑ in ϑlist, φ in φlist
     @test abs(Kφ[j] - 1im * goal) / abs(goal) < 1e-10
     # end
 end
+
+# Regression test: `rotate` of a first-order expansion dropped all modes with m ≠ ±1
+let
+    dipole = HertzArray([[0.0, 0.0, 0.1]], [complex.([1.0, 0.0, 0.0])], [complex(1.0)], k0)
+    swe = changerepresentation(SphericalWaveExpansion, dipole)
+    firstorder = SphericalWaveExpansion(
+        Radiated(), FirstOrderSphericalCoefficients(swe.coefficients), k0
+    )
+    angles = (0.3, 0.7, 0.2)
+    ff = farfield(rotate(firstorder, angles...), (1.1, 0.4))
+    @test collect(ff) ≈ collect(farfield(rotate(dipole, angles...), (1.1, 0.4))) rtol = 1e-6
+end

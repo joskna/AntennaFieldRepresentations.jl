@@ -1,14 +1,16 @@
 """
-    sphPlm_deriv_array(Lmax,m,x)
+    sphPlm_deriv_array(Lmax,m,x,y=√(1-x^2))
 
-Return normalized Associated Legendre polynomials and their derivaives up to Lmax
+Return normalized Associated Legendre polynomials and their derivaives up to Lmax.
+If x=cos(ϑ), pass y=sin(ϑ): √(1-x^2) has no correct digits close to the poles.
 sphPlm= 1/√(2π)  √((2ℓ+1)(ℓ-m)!/(2(ℓ+m)!)  Plm
 
 From [T. Limpanuparb, J. Milthorpe: "Associated Legendre Polynomials and Spherical Harmonics Computation for Chemistry Applications", arXiv 2014](https://arxiv.org/abs/1410.1748)
 """
-function sphPlm_deriv_array(Lmax::I, m::I, x::T) where {I<:Integer} where {T<:Number}
-    ysquared = (1 - x^2)
-    y = (√ysquared)
+function sphPlm_deriv_array(
+    Lmax::I, m::I, x::T, y::T=(√(1 - x^2))
+) where {I<:Integer} where {T<:Number}
+    ysquared = y^2
     msquared = m^2
     # sinx=sin(x)
     # cosx=cos(x)
@@ -104,12 +106,17 @@ function legendre_deps_array(m::Integer, Lmax::Integer, ϑ::T) where {T<:Number}
     sint = sin(ϑ)
     am = abs(m)
 
-    Pℓm, Pℓmderiv = sphPlm_deriv_array(Lmax, am, cost)
+    Pℓm, Pℓmderiv = sphPlm_deriv_array(Lmax, am, cost, sint)
     Pℓmderiv *= sint
 
     P3 = Pℓm
     P1 = m * P3 / sint
     P2 = -Pℓmderiv
+    if am == 0 && Lmax > 0
+        # dPℓ/dϑ = √(ℓ(ℓ+1)) Pℓ1: the formula above loses all digits close to the poles
+        Pℓ1, _ = sphPlm_deriv_array(Lmax, one(Lmax), cost, sint)
+        P2[2:end] .= [√(ℓ * (ℓ + 1)) * Pℓ1[ℓ] for ℓ in 1:Lmax]
+    end
 
     return P1, P2, P3
 end

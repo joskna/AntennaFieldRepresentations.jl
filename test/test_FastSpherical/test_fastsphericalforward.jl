@@ -214,3 +214,19 @@ for Jextraθ in -2:3, Jextraϕ in -2:3
 
     #    @test norm(A'.-Aᴴ)/ norm(A) < 1e-15
 end
+
+# Regression test: with few samples, modes were missing for regular sampling
+let
+    L = 8
+    k = 2π
+    modes = SphericalWaveExpansion(Radiated(), ComplexF64.(cis.(1:(2L * (L + 2)))), k)
+    for Jϕ in (1, 2, 4)
+        sampling = RegularθRegularϕSampling(2L + 2, Jϕ)
+        θs, ϕs = samples(sampling)
+        ff = vec([farfield(modes, (θ, ϕ))[c] for θ in θs, ϕ in ϕs, c in 1:2])
+        cut = SphericalFieldSampling(
+            sampling, AntennaFieldRepresentations.αinc_planewave(L)
+        )
+        @test transmit(modes, cut) ≈ ff
+    end
+end

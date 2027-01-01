@@ -58,8 +58,8 @@ function SphericalTransmitMap(
 ) where {C<:Complex,H1<:AbstractSphericalCoefficients,H<:AbstractSphericalCoefficients}
     firstorder = _isfirstorder(H)
     L, Nθ, Lθ, u, v__, v_, v, S21, Δ, fftplanθ!, fftplanϕ!, Jθoversampled, Jϕoversampled = _storage_fastspherical(
+        fs.incidentcoefficients,
         asvector(swe),
-        asvector(fs.S21values),
         fs.samplingstrategy.Jθ,
         fs.samplingstrategy.Jϕ;
         firstorder=firstorder,
@@ -71,8 +71,8 @@ function SphericalTransmitMap(
         SphericalFieldSampling{RegularθRegularϕSampling,H,C},
         C,
     }(
-        swe,
-        fs,
+        copy(swe), # products write into the map's own coefficients and samples
+        copy(fs),
         L,
         Nθ,
         Lθ,
@@ -109,8 +109,8 @@ function SphericalTransmitMap(
         },
         C,
     }(
-        swe,
-        fs,
+        copy(swe),
+        copy(fs),
         L,
         fs.samplingstrategy.Nθ,
         0,
@@ -188,7 +188,7 @@ function InverseSphericalTransmitMap(
         C,
     }(
         swe,
-        fs,
+        copy(fs),
         L,
         v,
         Array{ComplexF64}(undef, 0),
@@ -232,7 +232,7 @@ function InverseSphericalTransmitMap(
         C,
     }(
         swe,
-        fs,
+        copy(fs),
         L,
         v,
         w,
@@ -449,11 +449,7 @@ end
 function transmit(
     swe::SphericalWaveExpansion{Radiated,H,C}, fs::SphericalFieldSampling
 ) where {C<:Complex,H<:AbstractSphericalCoefficients}
-    stm = SphericalTransmitMap(swe, fs)
-    stm.swe .= αtoβ(stm.swe)
-    y = asvector(fastsphericalforward!(stm))
-    stm.swe .= βtoα(stm.swe)
-    return y
+    return SphericalTransmitMap(swe, fs) * swe
 end
 
 function LinearMaps._unsafe_mul!(y, stm::SphericalTransmitMap, x::AbstractVector)
