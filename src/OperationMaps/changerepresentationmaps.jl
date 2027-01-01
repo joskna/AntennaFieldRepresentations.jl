@@ -262,21 +262,20 @@ function ChangeRepresentationMap(
     return ChangeRepresentationMap(SphericalWaveExpansion{Pdip}, dipoles; kwargs...)
 end
 function LinearMaps._unsafe_mul!(y, crm::DipoleToSphericalMap, x::AbstractVector)
-    crm.originalrepresentation .= x
-    Ptmp = _outputmode_dipo2sph(Psph(), Pdip())
+    dipoles, tempcoeffs = crm.originalrepresentation, crm.tempcoeffs
+    dipoles .= x
+    Ptmp = _outputmode_dipo2sph(
+        _propagationtype(crm.targetrepresentation), _propagationtype(dipoles)
+    )
     k0 = getwavenumber(dipoles)
-    Jmax = length(crm.tempcoeffs)
-
-    _dipole_spherical_innerprod!(tempcoeffs, dipoles, Jmax, Ptmp, k0)
-    crm.targetrepresentation .= tempcoeffs
+    _dipole_spherical_innerprod!(tempcoeffs, dipoles, length(tempcoeffs), Ptmp, k0)
     for (j, val) in enumerate(tempcoeffs)
         s, ℓ, m = j_to_sℓm(j)
-        crm.targetrepresentation[sℓm_to_j(s, ℓ, -m)] = (-1)^(m + 1) * val
+        y[sℓm_to_j(s, ℓ, -m)] = (-1)^(m + 1) * val
     end
-
-    y .= crm.targetrepresentation
     return y
 end
+_propagationtype(::AntennaFieldRepresentation{P}) where {P} = P()
 
 function _outputmode_dipo2sph(Psph::PropagationType, Pdip::PropagationType)
     if Pdip == Radiated()
