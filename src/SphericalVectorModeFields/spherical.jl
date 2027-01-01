@@ -445,6 +445,13 @@ function rotate!(
 
     return rotated_aut_field
 end
+# a rotation mixes all orders m, thus, the result is no first-order expansion
+function rotate(
+    aut_field::SphericalWaveExpansion{P,<:FirstOrderSphericalCoefficients}, χ, θ, ϕ
+) where {P<:PropagationType}
+    allorders = SphericalWaveExpansion(P(), collect(aut_field), getwavenumber(aut_field))
+    return rotate(allorders, χ, θ, ϕ)
+end
 
 function αtoβ(α::AbstractVector)
     β = similar(α, length(α))
