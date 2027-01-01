@@ -55,6 +55,7 @@ dipoles = rotate(
 
 swe = changerepresentation(SphericalWaveExpansion{Radiated}, dipoles)
 swe_ref = deepcopy(swe)
+@test ChangeRepresentationMap(SphericalWaveExpansion{Radiated}, dipoles) * dipoles ≈ swe
 crm = ChangeRepresentationMap(PlaneWaveExpansion, swe)
 pwe = crm.targetrepresentation
 pwe .= crm * swe_ref

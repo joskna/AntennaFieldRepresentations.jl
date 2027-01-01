@@ -44,6 +44,16 @@ for x in xvec, y in yvec, z in zvec
     @test H ≈ Hinc
 end
 
+# Regression test: `ehfield` threw an error at the origin and for first-order coefficients
+let
+    firstorder = FirstOrderSphericalCoefficients(α.coefficients)
+    for β in (α, SphericalWaveExpansion(Incident(), firstorder, k0)), z in (0.0, 0.3λ)
+        E, H = ehfield(β, [0.0, 0.0, z])
+        @test E ≈ [cis(k0 * z), 0, 0] * E0
+        @test H ≈ [0, -cis(k0 * z), 0] * E0 / Z₀
+    end
+end
+
 # αrad=converttype(RadiatingSphericalExpansion{ComplexF64},α)
 # αabs=converttype(AbsorbedSphericalExpansion{ComplexF64},α)
 # αinc=converttype(IncidentSphericalExpansion{ComplexF64},α)

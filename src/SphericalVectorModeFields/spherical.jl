@@ -336,14 +336,15 @@ function ehfield!(
         Fx, Fy, Fz = F_sℓm_cartesian_array(J, P(), R, k0)
         Ecartesian = (C(k0) * sqrtZ₀) .* (udot(F, aut_field) for F in (Fx, Fy, Fz))
 
-        Hx = udot(Fx[1:2:J], aut_field[2:2:J]) + udot(Fx[2:2:J], aut_field[1:2:J])
-        Hy = udot(Fy[1:2:J], aut_field[2:2:J]) + udot(Fy[2:2:J], aut_field[1:2:J])
-        Hz = udot(Fz[1:2:J], aut_field[2:2:J]) + udot(Fz[2:2:J], aut_field[1:2:J])
+        α = collect(aut_field) # first-order coefficients cannot be indexed by ranges
+        Hx = udot(Fx[1:2:J], α[2:2:J]) + udot(Fx[2:2:J], α[1:2:J])
+        Hy = udot(Fy[1:2:J], α[2:2:J]) + udot(Fy[2:2:J], α[1:2:J])
+        Hz = udot(Fz[1:2:J], α[2:2:J]) + udot(Fz[2:2:J], α[1:2:J])
         Hcartesian = (C(0.0, k0) / sqrtZ₀) .* [Hx, Hy, Hz]
 
     else
-        Ecartesian = E_at_origin(aut_field)
-        Hcartesian = H_at_origin(aut_field)
+        Ecartesian = _E_at_origin(aut_field)
+        Hcartesian = _H_at_origin(aut_field)
     end
 
     if reset
