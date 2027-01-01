@@ -58,8 +58,8 @@ function SphericalTransmitMap(
 ) where {C<:Complex,H1<:AbstractSphericalCoefficients,H<:AbstractSphericalCoefficients}
     firstorder = _isfirstorder(H)
     L, Nθ, Lθ, u, v__, v_, v, S21, Δ, fftplanθ!, fftplanϕ!, Jθoversampled, Jϕoversampled = _storage_fastspherical(
+        fs.incidentcoefficients,
         asvector(swe),
-        asvector(fs.S21values),
         fs.samplingstrategy.Jθ,
         fs.samplingstrategy.Jϕ;
         firstorder=firstorder,
