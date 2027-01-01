@@ -657,14 +657,14 @@ function _storage_fastspherical(
     Jθoversampled = Jθ
     oversamplingfactorθ = 1
     if 2 * L + 1 > Jθ
-        oversamplingfactorθ = (2 * L + 1 ÷ Jθ) + 1
+        oversamplingfactorθ = cld(2 * L + 1, Jθ)
         Jθoversampled = oversamplingfactorθ * Jθ
     end
 
     Jϕoversampled = Jϕ
     oversamplingfactorϕ = 1
     if 2 * L + 1 > Jϕ
-        oversamplingfactorϕ = (2 * L + 1 ÷ Jϕ) + 1
+        oversamplingfactorϕ = cld(2 * L + 1, Jϕ)
         Jϕoversampled = oversamplingfactorϕ * Jϕ
     end
 
@@ -707,6 +707,7 @@ function _storage_fastspherical(
 end
 
 function _expandirregularθ!(L, u, v_, cosmθ, sinmθ, Δ)
+    fill!(v_, 0) # it still holds the last product
     for ℓ in 1:L
         Δℓ = Δ[ℓ]
 
@@ -797,7 +798,7 @@ function _storage_fastspherical_irregularθ(
     Jϕoversampled = Jϕ
     oversamplingfactorϕ = 1
     if 2 * L + 1 > Jϕ
-        oversamplingfactorϕ = (2 * L + 1 ÷ Jϕ) + 1
+        oversamplingfactorϕ = cld(2 * L + 1, Jϕ)
         Jϕoversampled = oversamplingfactorϕ * Jϕ
     end
 
@@ -1208,6 +1209,7 @@ function fastsphericalforward_ad!(
 ) where {C}
     # First-order probe, irregular sampling in θ
     oversamplingfactorϕ = Jϕoversampled ÷ Jϕ
+    fill!(v, zero(C)) # the columns between the samples still hold the last product
     view(v, :, 1:oversamplingfactorϕ:Jϕoversampled, :) .= _χmodes_to_S12_ad!(
         S21, view(v, :, 1:oversamplingfactorϕ:Jϕoversampled, :); firstorder=true
     )

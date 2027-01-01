@@ -90,7 +90,7 @@ for Jextraθ in -2:3, Jextraϕ in -2:3
     b2 = stm(sphcoeffs)
     swe .= sphcoeffs
 
-    @test norm(b - b2) / norm(b) < 1e-16
+    @test norm(b - b2) / norm(b) < 1e-15 # the stored b has another oversampling inside
 
     # if Jextraθ >= 0 && Jextraϕ >= 0
     #     stm_inv = AntennaFieldRepresentations.inverse(stm)
