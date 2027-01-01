@@ -24,3 +24,15 @@ let
         @test farfield(dipoles, 0.3, 2) == farfield(dipoles, (0.3, 2.0))
     end
 end
+
+# Regression test: `spatialshift` and `setwavenumber!` always threw an error
+let
+    shift = [0.4, -1.3, 0.7]
+    R = [2.0, 3.0, -1.5]
+    dipoles = HertzArray([[0.1, -0.2, 0.3]], [[1.0, 0.5im, 0.2]], [1.0 + 2.0im], 2π)
+    @test efield(spatialshift(dipoles, shift), R + shift) ≈ efield(dipoles, R)
+
+    for field in (dipoles, changerepresentation(PlaneWaveExpansion, dipoles))
+        @test getwavenumber(setwavenumber!(field, 3.0)) == 3.0
+    end
+end

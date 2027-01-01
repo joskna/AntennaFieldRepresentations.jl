@@ -88,8 +88,7 @@ function Base.copy(p::PlaneWaveExpansion{P,S,C}) where {P,S,C}
     )
 end
 function setwavenumber!(p::PlaneWaveExpansion{P,S,C}, val) where {P,C,S}
-    swe = PlaneWaveExpansion{P,C,S}(p.samplingstrategy, p.EθEϕ, val, p.buffer)
-    return swe
+    return PlaneWaveExpansion{P,S,C}(p.samplingstrategy, p.EθEϕ, val, p.buffer)
 end
 
 function efield!(

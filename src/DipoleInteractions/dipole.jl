@@ -106,8 +106,8 @@ end
 Base.size(dips::DipoleArray) = size(dips.dipolemoments)
 Base.getindex(dips::DipoleArray, i) = getindex(dips.dipolemoments, i)
 Base.setindex!(dips::DipoleArray, v, i) = setindex!(dips.dipolemoments, v, i)
-function setwavenumber!(dips::DipoleArray{P,E,C,T}, val::T) where {P,E,C,T}
-    dips = DipoleArray{P,E,C,T}(dips.positions, dips.orientations, dips.dipolemoments, val)
+function setwavenumber!(dips::DipoleArray{P,E,T,C}, val::Number) where {P,E,T,C}
+    dips = DipoleArray{P,E,T,C}(dips.positions, dips.orientations, dips.dipolemoments, val)
     return dips
 end
 
@@ -356,9 +356,9 @@ function spatialshift!(
     shifted_dipoles::DipoleArray{P,E,T,C}, dipoles::DipoleArray{P,E,T,C}, R
 ) where {P<:PropagationType,C,E<:ElmagType,T}
     for k in eachindex(shifted_dipoles.positions)
-        shifted_dipoles.positions[k] .= dipoles.positions[k] .+ R
-        shifted_dipoles.orientations[k] .= dipoles.orientations[k]
-        shifted_dipoles.dipolemoments[k] = dipoles.dipolemoments
+        shifted_dipoles.positions[k] = dipoles.positions[k] + SVector{3}(R)
+        shifted_dipoles.orientations[k] = dipoles.orientations[k]
+        shifted_dipoles.dipolemoments[k] = dipoles.dipolemoments[k]
     end
     return shifted_dipoles
 end
