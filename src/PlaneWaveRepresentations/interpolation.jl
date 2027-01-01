@@ -169,6 +169,22 @@ function θsequence(θvec::Array{<:Real,1}, iθrange)
 end
 
 """
+    _θring(θvec::AbstractVector, i::Integer) -> row, θ
+
+Return row and angle of sample `i` on the full θ-circle, which continues `θvec` beyond the
+poles. Rows on the opposite side of the sphere (at ϕ + π) are negative. A sample at a pole is
+counted once.
+"""
+function _θring(θvec, i)
+    N = length(θvec)
+    north, south = θvec[1] < 1e-9, θvec[end] > pi - 1e-9
+    turns, k = fldmod1(i, 2 * N - north - south)
+    k <= N && return k, θvec[k] + 2 * pi * (turns - 1)
+    row = 2 * N + 1 - south - k
+    return -row, 2 * pi * turns - θvec[row]
+end
+
+"""
     map_θrange!(iθrange, Nθ)
 
 Map the index range `iθrange` to values between `-Nθ+1` and  `Nθ`.
@@ -466,14 +482,14 @@ function initialize_interpolation(
 
     iθ₀ = find_next_smaller_θind(θvec, θnew) + orderθ ÷ 2
     iθrange = ((iθ₀ - orderθ + 1):iθ₀)
-    wθ = lagrange_interpolation_weights(θsequence(θvec, iθrange), θnew)
-    wθ_pos, wθ_neg, θinds_pos, θinds_neg = _split_θ_interpolationparams(
-        wθ, Vector(iθrange), length(θvec)
-    )
-    wθ = [wθ_pos; wθ_neg]
-    θinds = [θinds_pos; θinds_neg]
-    posθrange = 1:length(wθ_pos)
-    negθrange = (length(wθ_pos) + 1):length(wθ)
+    ring = [_θring(θvec, i) for i in iθrange]
+    rows = first.(ring)
+    wθ = sign.(rows) .* lagrange_interpolation_weights(last.(ring), θnew)
+    pos, neg = findall(>(0), rows), findall(<(0), rows)
+    wθ = wθ[[pos; neg]]
+    θinds = abs.(rows[[pos; neg]])
+    posθrange = 1:length(pos)
+    negθrange = (length(pos) + 1):length(wθ)
 
     storage = zeros(Complex{T}, 1, orderϕ)
 
