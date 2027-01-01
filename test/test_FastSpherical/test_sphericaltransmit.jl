@@ -37,3 +37,31 @@ let
     swe = changerepresentation(SphericalWaveExpansion, dipoles; L=Lmax)
     @test transmit(swe, fs) ≈ vec(b)
 end
+
+# Regression test: products changed the coefficients and samples which the map was made from
+let
+    L = 4
+    k0 = 2π
+    coefficients = ComplexF64.(cis.(1:(2L * (L + 2))))
+    αinc = AntennaFieldRepresentations.αinc_planewave(L)
+    for sampling in (
+        RegularθRegularϕSampling(2L + 2, 2L + 2),
+        GaussLegendreθRegularϕSampling(L + 1, 2L + 2),
+    )
+        θs, ϕs = samples(sampling)
+        swe = SphericalWaveExpansion(Radiated(), copy(coefficients), k0)
+        ff = vec([farfield(swe, (θ, ϕ))[k] for θ in θs, ϕ in ϕs, k in 1:2])
+        fs = SphericalFieldSampling(sampling, αinc)
+        fs .= ff
+
+        M = TransmitMap(swe, fs)
+        @test M * swe ≈ ff
+        @test M' * (2 * ff) ≈ 2 * (M' * ff)
+        @test inverse(M) * ff ≈ coefficients
+        y = transmit(swe, fs)
+        transmit(SphericalWaveExpansion(Radiated(), 2 * coefficients, k0), fs)
+        @test y ≈ ff
+        @test swe == coefficients
+        @test fs == ff
+    end
+end
