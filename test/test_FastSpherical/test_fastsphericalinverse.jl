@@ -130,3 +130,18 @@ for Jextraθ in -2:3, Jextraϕ in -2:3
         @test norm(αret - sphcoeffs) / norm(sphcoeffs) < 4e-14
     end
 end
+
+# Regression test: BoundsError if the samples allow a higher order than the probe has
+let
+    L = 6
+    coefficients = ComplexF64.(cis.(1:(2L * (L + 2))))
+    modes = SphericalWaveExpansion(Radiated(), coefficients, k0)
+    for sampling in (
+        RegularθRegularϕSampling(2L + 1, 2L + 2),
+        GaussLegendreθRegularϕSampling(L + 1, 2L + 2),
+    )
+        pattern = changerepresentation(PlaneWaveExpansion, modes; samplingstrategy=sampling)
+        found = changerepresentation(SphericalWaveExpansion, pattern; L=3)
+        @test collect(found) ≈ coefficients[1:30]
+    end
+end

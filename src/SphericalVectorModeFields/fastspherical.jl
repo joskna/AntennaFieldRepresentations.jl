@@ -232,7 +232,10 @@ function _receivecoeffs_2by2matrix!(
     Amat,
     uvectmp,
 ) where {C<:Complex}
-    for ℓ in 1:L
+    # modes above the order of the probe cannot be found and are set to zero
+    fill!(βaut, zero(C))
+    _, Lprobe, __ = j_to_sℓm(length(αin))
+    for ℓ in 1:min(L, Lprobe)
         Amat[1, 1] = αin[sℓm_to_j(1, ℓ, 1)]
         Amat[1, 2] = αin[sℓm_to_j(2, ℓ, 1)]
         Amat[2, 1] = αin[sℓm_to_j(1, ℓ, -1)]
