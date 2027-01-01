@@ -184,7 +184,7 @@ function spatialshift!(
 )
     shifted_currents.functionspace.geo.vertices .= currents.functionspace.geo.vertices
     shifted_currents.excitations .= currents.excitations
-    CompScienceMeshes.translate!(shifted_currents.functionspace.geo, -R)
+    CompScienceMeshes.translate!(shifted_currents.functionspace.geo, R)
     return shifted_currents
 end
 function _rmax(currents::SurfaceCurrentDensity)

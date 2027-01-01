@@ -22,9 +22,9 @@ function getprobesize(p::ProbeAntenna)
     return p.probesize
 end
 """
-    getprobesize(p::ProbeAntenna)
+    setprobesize!(p::ProbeAntenna, probesize::Real)
 
-Change the radius of the smallest sphere fitting around the physical dimensions of the probe antenna.
+Return a `ProbeAntenna` with the new radius `probesize` of the smallest sphere fitting around the physical dimensions of the probe antenna. `p` itself is not changed.
 """
 function setprobesize!(p::ProbeAntenna, probesize::Real)
     p = ProbeAntenna(p.aut_field, probesize)
