@@ -1,6 +1,21 @@
 using AntennaFieldRepresentations
 using Test
 
+# Regression test: the absorbed fields of real dipoles are the time-reversed radiated fields
+# (which turns the electric current around), the incident fields are half the difference
+let
+    p = complex.([1.0, 2.0, 0.5])
+    dipole(P, E) = DipoleArray{P,E}([[0.0, 0.0, 0.0]], [p], [complex(1.0)], 2π)
+    R = [0.3, -0.2, 0.25]
+    for (E, s) in ((Electric, -1), (Magnetic, 1))
+        radiated, absorbed, incident = dipole.((Radiated, Absorbed, Incident), E)
+        @test efield(absorbed, R) ≈ s * conj(efield(radiated, R))
+        @test hfield(absorbed, R) ≈ -s * conj(hfield(radiated, R))
+        @test efield(incident, R) ≈ (efield(absorbed, R) - efield(radiated, R)) / 2
+        @test hfield(incident, R) ≈ (hfield(absorbed, R) - hfield(radiated, R)) / 2
+    end
+end
+
 # Regression test: the three-argument method `farfield(dipoles, θ, ϕ)` must agree with
 # the tuple method `farfield(dipoles, (θ, ϕ))` for both Hertz and Fitzgerald arrays.
 let
