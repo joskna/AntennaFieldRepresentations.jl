@@ -131,18 +131,8 @@ function Base.copy(swe::FirstOrderSphericalCoefficients{C}) where {C}
         copy(swe.coefficients2ℓminus),
     )
 end
-function asvector(swe::FirstOrderSphericalCoefficients{C}) where {C}
-    len = length(swe)
-    coefficients = zeros(C, len)
-    _, Lmax, __ = j_to_sℓm(len)
-    for ℓ in 1:Lmax
-        firstindex = sℓm_to_j(1, ℓ, 1)
-        coefficients[firstindex] = swe.coefficients1ℓminus[ℓ]
-        coefficients[firstindex + 1] = swe.coefficients2ℓminus[ℓ]
-        coefficients[firstindex + 5] = swe.coefficients1ℓplus[ℓ]
-        coefficients[firstindex + 6] = swe.coefficients2ℓplus[ℓ]
-    end
-    return coefficients
+function asvector(swe::FirstOrderSphericalCoefficients)
+    return collect(swe) # `getindex` knows the positions of the stored coefficients
 end
 
 """

@@ -314,3 +314,9 @@ for ϑ in ϑlist, φ in φlist, r in rlist
         @test abs(Fφ[ikkkk]) < Inf
     end
 end
+
+# Regression test: `asvector` of first-order coefficients (BoundsError or wrong positions)
+for L in (1, 5)
+    firstorder = FirstOrderSphericalCoefficients(ComplexF64.(1:(2L * (L + 2))))
+    @test asvector(firstorder) == [firstorder[j] for j in 1:(2L * (L + 2))]
+end
