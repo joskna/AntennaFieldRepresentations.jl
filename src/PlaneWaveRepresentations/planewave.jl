@@ -512,3 +512,32 @@ function hfield!(
     hfield!(storage_hfield, incident_pws, zeros(eltype(R), 3); reset=reset)
     return storage_hfield
 end
+
+# On a regular θ-grid, the order of pattern times translation operator is too high for the
+# integration. The spherical modes of the pattern are exact up to the order (Jθ - 1) ÷ 2.
+function _sphericalmodes(pwe::PlaneWaveExpansion{Radiated})
+    Eθ, Eϕ = ComplexF64.(_eθ(pwe)), ComplexF64.(_eϕ(pwe))
+    double = PlaneWaveExpansion(
+        Radiated(), pwe.samplingstrategy, Eθ, Eϕ, getwavenumber(pwe)
+    )
+    return changerepresentation(SphericalWaveExpansion{Radiated}, double)
+end
+function efield!(
+    storage, pwe::PlaneWaveExpansion{Radiated,RegularθRegularϕSampling,C}, R; reset=true
+) where {C}
+    return efield!(storage, _sphericalmodes(pwe), R; reset=reset)
+end
+function hfield!(
+    storage, pwe::PlaneWaveExpansion{Radiated,RegularθRegularϕSampling,C}, R; reset=true
+) where {C}
+    return hfield!(storage, _sphericalmodes(pwe), R; reset=reset)
+end
+function ehfield!(
+    storage_efield,
+    storage_hfield,
+    pwe::PlaneWaveExpansion{Radiated,RegularθRegularϕSampling,C},
+    R;
+    reset=true,
+) where {C}
+    return ehfield!(storage_efield, storage_hfield, _sphericalmodes(pwe), R; reset=reset)
+end

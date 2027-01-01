@@ -103,3 +103,16 @@ end
         @test transpose(A) * y ≈ transpose(Amat) * y
     end
 end
+
+@testset "Interpolation of regular samples close to the poles" begin
+    for Jθ in (40, 41)
+        pattern = changerepresentation(
+            PlaneWaveExpansion, dipoles; samplingstrategy=RegularθRegularϕSampling(Jθ, 42)
+        )
+        for θϕ in ((0.05, 0.3), (0.2, 2.0), (3.1, 4.0))
+            ff = collect(farfield(dipoles, θϕ))
+            values = collect(AntennaFieldRepresentations.interpolate(θϕ, pattern))
+            @test norm(values - ff) < 1e-4 * maximum(abs, pattern)
+        end
+    end
+end
