@@ -507,3 +507,15 @@ end
 #     end
 #     end
 # end
+
+# Regression test: wrong digits or NaN close to the poles. Closed forms for ℓ = 1, 2.
+let
+    c1, c2 = √(3 / (8 * pi)), √(15 / (8 * pi))
+    for ϑ in (1e-4, 1e-6, 1e-9, pi - 1e-7)
+        P1, P2, _ = legendre_deps_array(1, 2, ϑ)
+        @test P1 ≈ [-c1, -c2 * cos(ϑ)] rtol = 1e-12
+        @test P2 ≈ [-c1 * cos(ϑ), -c2 * cos(2 * ϑ)] rtol = 1e-12
+        _, P2, _ = legendre_deps_array(0, 2, ϑ)
+        @test P2[2:3] ≈ -sin(ϑ) * [√2 * c1, √6 * c2 * cos(ϑ)] rtol = 1e-12
+    end
+end
