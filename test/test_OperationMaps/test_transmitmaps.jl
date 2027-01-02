@@ -116,3 +116,30 @@ end
         end
     end
 end
+
+@testset "Resampling from and to regular samples" begin
+    sampled(strategy) =
+        changerepresentation(PlaneWaveExpansion, dipoles; samplingstrategy=strategy)
+    for original in (
+            GaussLegendreθRegularϕSampling(40, 80),
+            RegularθRegularϕSampling(79, 80),
+            RegularθRegularϕSampling(80, 80),
+        ),
+        target in (
+            GaussLegendreθRegularϕSampling(12, 31),
+            RegularθRegularϕSampling(21, 30),
+            RegularθRegularϕSampling(22, 31),
+        )
+
+        exact = sampled(target)
+        resampled = AntennaFieldRepresentations.resample(target, sampled(original))
+        @test maximum(abs, resampled - exact) < 1e-7 * maximum(abs, exact)
+        A = AntennaFieldRepresentations.ResampleMap(target, original)
+        x, y = ComplexF64.(cis.(1:size(A, 2))), ComplexF64.(cis.((1:size(A, 1)) .^ 2))
+        @test transpose(y) * (A * x) ≈ transpose(transpose(A) * y) * x
+    end
+    # the MLFMM would integrate products of the double order on these samples
+    @test_throws ArgumentError MLFMMSource(
+        dipoles, k0; samplingtype=RegularθRegularϕSampling
+    )
+end
