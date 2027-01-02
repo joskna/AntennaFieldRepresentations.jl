@@ -102,10 +102,6 @@ function _initialize_transfers(
 
     transferplan = [spzeros(Int, length(sourcetree.nodes)) for _ in eachindex(transferlist)]
 
-    Pℓstorage = Vector{typeof(_firstdefinedpattern(nodespectra).wavenumber)}(
-        undef, levelcutoffparameters[1] + 1
-    )
-
     for receivenode in DepthFirstIterator(receivetree, root(receivetree))
         !(receivenodeisoccupied[receivenode]) && continue
 
@@ -180,8 +176,7 @@ function _initialize_transfers(
                     append!(
                         uniquetransfers[receivelevel],
                         [
-                            _initialize_plannedtransfer!(
-                                Pℓstorage,
+                            _initialize_plannedtransfer(
                                 transvector,
                                 getwavenumber(nodefarfields[sourcenode]),
                                 nodefarfields[sourcenode].samplingstrategy,

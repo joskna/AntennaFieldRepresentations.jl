@@ -51,80 +51,48 @@ end
 #     end
 #     return PlannedTransfer{L, Complex{T}}(transfermatrix)
 # end
-function _initialize_transfermatrix!(
-    Pℓstorage::Vector{T},
-    Rin::AbstractVector,
-    k0::T,
-    sampling::S,
-    L::Integer;
-    multiplyweights::Bool=false,
+function _initialize_transfermatrix(
+    R::AbstractVector, k0::T, sampling::S, L::Integer; multiplyweights::Bool=false
 ) where {T<:Real,S<:SphereSamplingStrategy}
+    C = Complex{T}
+    h2 = collectsphericalHankel2(L + 1, k0 * cdist(R))
+    # factors of the Legendre polynomials, which are equal for all directions
+    factors = [C(0.5 / Z₀ * _imaginarypowerofℓ(ℓ) * (2 * ℓ + 1) * h2[ℓ + 1]) for ℓ in 0:L]
 
-    # R = SVector{3,T}(Rin)
-    R = Rin
-    d = cdist(R)
-    kd = (k0 * d)
-    h2 = collectsphericalHankel2(L + 1, kd)
-
-    Pℓ = view(Pℓstorage, 1:(L + 1))
     θweights::Vector{Float64}, ϕweights::Vector{Float64}, θs::Vector{Float64}, ϕs::Vector{Float64} = weightsandsamples(
         sampling
     )
-
-    C = Complex{T}
-
-    transfermatrix = Matrix{C}(undef, length(θs), length(ϕs))
-    # Rhat = SVector{3,T}(real(R) / norm(real(R)))
-    Rhat = real.(R) / norm(real.(R))
-    sp, cp = sin.(ϕs), cos.(ϕs)
     st, ct = sin.(θs), cos.(θs)
-    er = zeros(T, 3)
-    for k in eachindex(ϕs)
-        sinp, cosp = sp[k], cp[k]
-        for kk in eachindex(θs)
-            sint, cost = st[kk], ct[kk]
+    Rhat = real.(R) / norm(real.(R))
 
-            er .= sint .* cosp, sint .* sinp, cost
-            fac = C(0.0)
-            _collectPl!(Pℓ, L, udot(er, Rhat))
-            for ℓ in 0:(L)
-                fac += _imaginarypowerofℓ(ℓ) .* (2 .* ℓ .+ 1) .* h2[ℓ .+ 1] .* Pℓ[ℓ .+ 1]
-            end
-            # transfermatrix[kk, k] = C(0, -0.5) * fac / pi * k0
-            transfermatrix[kk, k] = 0.5 * fac / Z₀
-            if multiplyweights
-                transfermatrix[kk, k] *= θweights[kk] * ϕweights[k]
-            end
-            #.* w[kk] * π / (2 * L + 2) / Z₀
+    transfermatrix = zeros(C, length(θs), length(ϕs))
+    cosγ, Pℓ, Pℓnext = (zeros(T, length(θs)) for _ in 1:3)
+    for (k, ϕ) in enumerate(ϕs)
+        sinp, cosp = sincos(ϕ)
+        cosγ .= st .* (cosp * Rhat[1] + sinp * Rhat[2]) .+ ct .* Rhat[3]
+        column = view(transfermatrix, :, k)
+        # recurrence of the Legendre polynomials for all θ of the column at once
+        fill!(Pℓ, 0)
+        fill!(Pℓnext, 1)
+        for ℓ in 0:L
+            Pℓ, Pℓnext = Pℓnext, Pℓ # Pℓnext contains Pℓ₋₁ now
+            column .+= factors[ℓ + 1] .* Pℓ
+            Pℓnext .= (T(2 * ℓ + 1) .* cosγ .* Pℓ .- T(ℓ) .* Pℓnext) ./ T(ℓ + 1)
         end
+        multiplyweights && (column .*= θweights .* ϕweights[k])
     end
     return transfermatrix
 end
 
-function _initialize_plannedtransfer!(
-    Pℓstorage::Vector{T},
-    Rin::AbstractVector,
-    k0::T,
-    sampling::S,
-    L::Integer;
-    multiplyweights::Bool=false,
+function _initialize_plannedtransfer(
+    Rin::AbstractVector, k0::T, sampling::S, L::Integer; multiplyweights::Bool=false
 ) where {T<:Real,S<:SphereSamplingStrategy}
-    transfermatrix = _initialize_transfermatrix!(
-        Pℓstorage, Rin, k0, sampling, L; multiplyweights=multiplyweights
+    transfermatrix = _initialize_transfermatrix(
+        Rin, k0, sampling, L; multiplyweights=multiplyweights
     )
 
     return PlannedTransfer{S,Complex{T},T}(Rin, k0, L, sampling, transfermatrix)
 end
-
-# function _initialize_transfer!(
-#     _::Type{PlannedTransfer{C}},
-#     Pℓstorage::Vector{T},
-#     Rin::AbstractVector,
-#     k0::T,
-#     L::Integer,
-# ) where {T<:Real,C}
-#     return _initialize_plannedtransfer!(Pℓstorage, Rin, k0, L)
-# end
 
 function transfer(
     pattern::PlaneWaveExpansion{Radiated,Y,C}, tr::OnTheFlyTransfer{T}
@@ -266,34 +234,6 @@ function collectPl(Lmax::I, x::T) where {I<:Integer,T<:Number}
     end
 
     return Pℓ
-end
-"""
-    _collectPl!(Pℓstorage, Lmax,x)
-
-Return Legendre polynomials up to Lmax with preallocated storage
-"""
-function _collectPl!(
-    Pℓstorage::AbstractVector{T}, Lmax::I, x::T
-) where {I<:Integer,T<:Number}
-
-    # Pℓ = zeros(T, Lmax + 1)
-    Pℓstorage[1] = one(T)
-    if Lmax > 0
-        Pℓstorage[2] = x
-    end
-
-    # use two-term recurrence relation for Pℓ in direction of increasing ℓ
-    for ℓ in 2:Lmax
-        # floatℓ = T(ℓ)
-        floatℓ = ℓ
-        Pℓstorage[ℓ + 1] =
-            (
-                (T(2) .* floatℓ .- T(1)) .* x .* Pℓstorage[ℓ] -
-                (floatℓ .- T(1)) .* Pℓstorage[ℓ - 1]
-            ) ./ floatℓ
-    end
-
-    return Pℓstorage
 end
 
 function collectsphericalHankel2(Lmax::Integer, kA::N) where {N<:Number}
