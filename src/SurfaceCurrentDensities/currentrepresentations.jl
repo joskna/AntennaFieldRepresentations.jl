@@ -155,23 +155,8 @@ function rotate!(
     θ::Number,
     ϕ::Number,
 )
-
-    # for i in eachindex(rotated_currents.functionspace.geo.vertices)
-    #     rotated_currents.functionspace.geo.vertices[i] .= currents.functionspace.geo.vertices[i]
-    # end
-    rotated_currents.functionspace.geo.vertices .= currents.functionspace.geo.vertices
-    rotated_currents.excitations .= currents.excitations
-
-    if abs(χ) > 1e-16
-        CompScienceMeshes.rotate!(rotated_currents.functionspace.geo, [0.0, 0.0, χ])
-    end
-    if abs(θ) > 1e-16
-        CompScienceMeshes.rotate!(rotated_currents.functionspace.geo, [0.0, θ, 0.0])
-    end
-    if abs(ϕ) > 1e-16
-        CompScienceMeshes.rotate!(rotated_currents.functionspace.geo, [0.0, 0.0, ϕ])
-    end
-    return rotated_currents
+    R = SMatrix{3,3}(rot_mat_zyz(χ, θ, ϕ))
+    return _move!(point -> R * point, rotated_currents, currents)
 end
 
 # function spatialshift(currents::SurfaceCurrentDensity, R)
@@ -182,10 +167,31 @@ end
 function spatialshift!(
     shifted_currents::SurfaceCurrentDensity, currents::SurfaceCurrentDensity, R
 )
-    shifted_currents.functionspace.geo.vertices .= currents.functionspace.geo.vertices
-    shifted_currents.excitations .= currents.excitations
-    CompScienceMeshes.translate!(shifted_currents.functionspace.geo, R)
-    return shifted_currents
+    shift = SVector{3}(R)
+    return _move!(point -> point + shift, shifted_currents, currents)
+end
+
+# The reference points of the basis functions must move together with the mesh, because the MLFMM
+# assigns the basis functions to its boxes by these points.
+function _move!(movement, moved_currents::SurfaceCurrentDensity, currents)
+    moved, original = moved_currents.functionspace, currents.functionspace
+    _movevertices!(movement, BEAST.geometry(moved), BEAST.geometry(original))
+    BEAST.positions(moved) .= movement.(BEAST.positions(original))
+    moved_currents.excitations .= currents.excitations
+    return moved_currents
+end
+function _movevertices!(movement, moved, original)
+    CompScienceMeshes.vertices(moved) .= movement.(CompScienceMeshes.vertices(original))
+    return moved
+end
+function _movevertices!(
+    movement,
+    moved::CompScienceMeshes.BarycentricRefinement,
+    original::CompScienceMeshes.BarycentricRefinement,
+)
+    _movevertices!(movement, moved.mesh, original.mesh)
+    _movevertices!(movement, moved.parent, original.parent)
+    return moved
 end
 function _rmax(currents::SurfaceCurrentDensity)
     rmax = 0.0

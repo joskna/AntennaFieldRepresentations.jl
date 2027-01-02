@@ -94,6 +94,39 @@ let
         end
     end
 
+    # The reference points of the basis functions stayed at the old place, and the MLFMM was wrong
+    @testset "Moved currents" begin
+        shift, eulerangles = [3.0, 0.0, 0.0], (0.4, 0.7, 1.5)
+        rotation = AntennaFieldRepresentations.rot_mat_zyz(eulerangles...)
+        points = [[0.5, 0.4 * k, 3.0] for k in -2:2]
+        for space in (rwg, bc), E in (Electric, Magnetic)
+            currents = SurfaceCurrentDensity{Radiated,E,typeof(space),ComplexF64}(
+                space, x[1:n], k0
+            )
+            referencepoints = copy(BEAST.positions(space))
+            field = reduce(hcat, [efield(currents, R) for R in points])
+            shifted = AntennaFieldRepresentations.spatialshift(currents, shift)
+            # field and points of observation move together with the currents
+            for (moved, newpoints, newfield) in (
+                (currents, points, field),
+                (shifted, [R + shift for R in points], field),
+                (
+                    AntennaFieldRepresentations.rotate(shifted, eulerangles...),
+                    [rotation * (R + shift) for R in points],
+                    rotation * field,
+                ),
+            )
+                direct = reduce(hcat, [efield(moved, R) for R in newpoints])
+                @test direct ≈ newfield
+                A = MLFMMTransmitMap(moved, EfieldSampling(newpoints, k0), k0)
+                @test relativeerror(transpose(reshape(A * moved, :, 3)), newfield) < 1e-3
+            end
+            @test currents.functionspace === space
+            @test BEAST.positions(space) == referencepoints
+            @test reduce(hcat, [efield(currents, R) for R in points]) == field
+        end
+    end
+
     @testset "MLFMMTransmitMap" begin
         for magneticspace in (rwg, bc)
             currents = ElectricMagneticCurrentDensity(
