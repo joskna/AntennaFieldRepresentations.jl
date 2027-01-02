@@ -75,6 +75,18 @@ using LinearAlgebra
 
 pwe = changerepresentation(PlaneWaveExpansion, dipoles)
 
+# Far field of the MLFMMSource against the direct evaluation of the dipoles
+for kwargs in ((;), (; samplingstrategy=pwe.samplingstrategy))
+    pwe_mlfmm = changerepresentation(PlaneWaveExpansion, stuff; kwargs...)
+    pwe_direct = changerepresentation(
+        PlaneWaveExpansion, dipoles; samplingstrategy=pwe_mlfmm.samplingstrategy
+    )
+    @test pwe_mlfmm isa typeof(pwe)
+    @test pwe_mlfmm.wavenumber == k0
+    @test norm(pwe_mlfmm .- pwe_direct) / norm(pwe_direct) < 1e-3
+    @test stuff == dipoles # the source is unchanged
+end
+
 AntennaFieldRepresentations._aggregate_to_farfield!(stuff, dipoles)
 
 swe = changerepresentation(SphericalWaveExpansion, dipoles)

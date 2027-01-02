@@ -588,6 +588,18 @@ function ChangeRepresentationMap(
         T, originalrepresentation; ϵ=ϵ, Lmax=Lmax, samplingstrategy=samplingstrategy
     )
 end
+# The map is a product of two maps and has no field `targetrepresentation`
+function changerepresentation(
+    T::Type{<:PlaneWaveExpansion}, originalrepresentation::MLFMMSource; kwargs...
+)
+    map = ChangeRepresentationMap(T, originalrepresentation; kwargs...)
+    samplingstrategy = last(map.maps).targetsamplingstrategy
+    pwe = PlaneWaveExpansion(
+        Radiated(), samplingstrategy, getwavenumber(originalrepresentation)
+    )
+    pwe .= map * deepcopy(asvector(originalrepresentation))
+    return pwe
+end
 
 function ChangeRepresentationMap(
     Tnew::Type{SphericalWaveExpansion{Radiated,H,C}},
