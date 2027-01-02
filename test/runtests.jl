@@ -34,6 +34,9 @@ using Test
         @testset "Electric and Magnetic Field" begin
             include(joinpath("test_SphericalVectorModeFields", "test_planewave.jl"))
         end
+        @testset "Rotation" begin
+            include(joinpath("test_SphericalVectorModeFields", "test_rotation.jl"))
+        end
     end
     @testset "FastSpherical" verbose = true begin
         @testset "fastsphericalforward" begin

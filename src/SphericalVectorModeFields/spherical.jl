@@ -431,25 +431,29 @@ function rotate!(
 ) where {P<:PropagationType,C<:Number,H<:AbstractSphericalCoefficients{C}}
     _, Lmax, __ = j_to_sℓm(length(aut_field))
 
-    fill!(rotated_aut_field.coefficients, 0.0)
-
-    for ℓ in 1:Lmax
-        d = wignerd(ℓ, -θ)
-        for m in (-ℓ):ℓ
-            expϕ = cis(-m * ϕ)
-            for s in 1:2
-                jj = sℓm_to_j(s, ℓ, m)
-                for μ in (-ℓ):ℓ
-                    j = sℓm_to_j(s, ℓ, μ)
-                    if j <= length(aut_field)
-                        rotated_aut_field.coefficients[jj] +=
-                            expϕ *
-                            d[μ + ℓ + 1, m + ℓ + 1] *
-                            cis(-μ * χ) *
-                            aut_field.coefficients[j]
-                    end
-                end
+    # The rotation by θ about the y-axis is split into two constant rotations by π/2 and
+    # phase factors, d^ℓ_mμ(θ) = i^(m-μ) ∑_k Δ^ℓ_km Δ^ℓ_kμ exp(-ikθ)
+    Δ = _wignerΔs(Lmax)
+    input = zeros(ComplexF64, 2Lmax + 1)
+    output = zeros(ComplexF64, 2Lmax + 1)
+    for ℓ in 1:Lmax, s in 1:2
+        a, b = view(input, 1:(2ℓ + 1)), view(output, 1:(2ℓ + 1))
+        for μ in (-ℓ):ℓ
+            j = sℓm_to_j(s, ℓ, μ)
+            a[μ + ℓ + 1] = if j <= length(aut_field)
+                _complexunitpower(-μ) * cis(-μ * χ) * aut_field.coefficients[j]
+            else
+                0
             end
+        end
+        mul!(b, Δ[ℓ], a)
+        for k in (-ℓ):ℓ
+            b[k + ℓ + 1] *= cis(-k * θ)
+        end
+        mul!(a, transpose(Δ[ℓ]), b)
+        for m in (-ℓ):ℓ
+            rotated_aut_field.coefficients[sℓm_to_j(s, ℓ, m)] =
+                _complexunitpower(m) * cis(-m * ϕ) * a[m + ℓ + 1]
         end
     end
 

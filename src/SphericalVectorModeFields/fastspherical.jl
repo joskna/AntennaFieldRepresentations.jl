@@ -47,6 +47,53 @@ function _Δℓ_mμ(ℓ, ϑ)
     return wignerd(ℓ, ϑ)
 end
 
+"""
+    _wignerΔs(L::Integer)
+
+Return the Wigner d-matrices `d^ℓ(π/2)` for all `ℓ = 1:L`, each with rows and columns `-ℓ:ℓ`.
+
+All matrices together take O(L^3) operations by the recursion of
+S. Trapani and J. Navaza, "Calculation of spherical harmonics and Wigner d functions by FFT," Acta Cryst. A62, 262-269, 2006.
+"""
+function _wignerΔs(L::Integer)
+    Δ = [Matrix{Float64}(undef, 2ℓ + 1, 2ℓ + 1) for ℓ in 1:L]
+    firstrow = zeros(L + 1) # d^ℓ_ℓm(π/2) for m = 0:ℓ
+    firstrow[1] = 1
+    for ℓ in 1:L
+        for m in ℓ:-1:1
+            firstrow[m + 1] = sqrt(ℓ * (2ℓ - 1) / (2 * (ℓ + m) * (ℓ + m - 1))) * firstrow[m]
+        end
+        firstrow[1] *= -sqrt((2ℓ - 1) / (2ℓ))
+        _fillwignerΔ!(Δ[ℓ], ℓ, firstrow)
+    end
+    return Δ
+end
+function _fillwignerΔ!(Δℓ, ℓ, firstrow)
+    for m in 0:ℓ
+        above, entry = 0.0, firstrow[m + 1] # the rows k + 1 and k of column m
+        for k in ℓ:-1:m
+            # all entries with the same |k| and |m|, rows and columns exchanged or not
+            sk, sm, skm = _negpow1(ℓ + k), _negpow1(ℓ + m), _negpow1(k + m)
+            Δℓ[ℓ + 1 + k, ℓ + 1 + m] = entry
+            Δℓ[ℓ + 1 + k, ℓ + 1 - m] = sk * entry
+            Δℓ[ℓ + 1 - k, ℓ + 1 + m] = sm * entry
+            Δℓ[ℓ + 1 - k, ℓ + 1 - m] = skm * entry
+            Δℓ[ℓ + 1 + m, ℓ + 1 + k] = skm * entry
+            Δℓ[ℓ + 1 + m, ℓ + 1 - k] = sk * entry
+            Δℓ[ℓ + 1 - m, ℓ + 1 + k] = sm * entry
+            Δℓ[ℓ + 1 - m, ℓ + 1 - k] = entry
+
+            k == m && break
+            a = 1 / sqrt((ℓ - k + 1) * (ℓ + k))
+            b = sqrt((ℓ - k) * (ℓ + k + 1))
+            above, entry = entry, a * (2m * entry - b * above)
+        end
+    end
+    return Δℓ
+end
+# the same with the index order of the FFT, 0:ℓ and -ℓ:-1
+_shiftedwignerΔs(L::Integer) = ifftshift.(_wignerΔs(L))
+
 # function S12_to_v(S12,L)
 function _χandφ_integral(
     S12::AbstractArray{C,3}, L::Integer, Jθ::Integer, Jϕ::Integer
@@ -692,11 +739,7 @@ function _storage_fastspherical(
     # S21 = reshape(view(Atmp, 1: (2 * indθ * indϕ)), indθ, indϕ, 2)
     S21 = zeros(C, indθ, Jϕ, 2)
 
-    Δ = Vector{Matrix{Float64}}(undef, L)
-    for ℓ in 1:L
-        Δ[ℓ] = Matrix{Float64}(undef, 2ℓ + 1, 2ℓ + 1)
-        ifftshift!(Δ[ℓ], _Δℓ_mμ(ℓ))
-    end
+    Δ = _shiftedwignerΔs(L)
 
     fftplanθ! = plan_fft!(v_, 1)
     fftplanϕ! = plan_fft!(v, 2)
@@ -817,11 +860,7 @@ function _storage_fastspherical_irregularθ(
     cosmθ = [2 * cos.(mθ * θvec) for mθ in 1:L]
     sinmθ = [complex(0, 2) * sin.(mθ * θvec) for mθ in 1:L]
     # indices = [ifftshift(1:(2ℓ+1)) for ℓ = 1:L]
-    Δ = Vector{Matrix{Float64}}(undef, L)
-    for ℓ in 1:L
-        Δ[ℓ] = Matrix{Float64}(undef, 2ℓ + 1, 2ℓ + 1)
-        ifftshift!(Δ[ℓ], _Δℓ_mμ(ℓ))
-    end
+    Δ = _shiftedwignerΔs(L)
     fftplanϕ! = plan_fft!(v, 2)
 
     return L, u, v_, v, S21, cosmθ, sinmθ, Δ, fftplanϕ!, Jϕoversampled
@@ -916,11 +955,7 @@ function _storage_fastsphericalinverse(
     cosmθ = [2 * cos.(mθ * θvec) for mθ in 1:L]
     sinmθ = [complex(0, 2) * sin.(mθ * θvec) for mθ in 1:L]
     dvec = Array{C}(undef, nthet)
-    Δ = Vector{Matrix{Float64}}(undef, L)
-    for ℓ in 1:L
-        Δ[ℓ] = Matrix{Float64}(undef, 2ℓ + 1, 2ℓ + 1)
-        ifftshift!(Δ[ℓ], _Δℓ_mμ(ℓ))
-    end
+    Δ = _shiftedwignerΔs(L)
 
     βaut = Vector{C}(undef, 2 * L * (L + 2))
     αaut = Vector{C}(undef, 2 * L * (L + 2))
@@ -975,11 +1010,7 @@ function _storage_fastsphericalinverse(
     Amat = Matrix{C}(undef, 2, 2)
     uvectmp = Vector{C}(undef, 2)
 
-    Δ = Vector{Matrix{Float64}}(undef, L)
-    for ℓ in 1:L
-        Δ[ℓ] = Matrix{Float64}(undef, 2ℓ + 1, 2ℓ + 1)
-        ifftshift!(Δ[ℓ], _Δℓ_mμ(ℓ))
-    end
+    Δ = _shiftedwignerΔs(L)
     return L,
     v, vview, vview2, ifft_planϕ, ifft_planθ, u, P, K, βaut, αaut, Amat, uvectmp,
     Δ

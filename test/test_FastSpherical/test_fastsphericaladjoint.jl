@@ -37,6 +37,12 @@ swe .= sphcoeffs
 
 αincext = AntennaFieldRepresentations.αinc_planewave(Lmax + 5)
 
+function forwardmatrix(M)
+    return reduce(
+        hcat, [copy(M * x) for x in eachcol(Matrix{ComplexF64}(I, size(M, 2), size(M, 2)))]
+    )
+end
+
 for Jextraθ in 0:1, Jextraϕ in 0:1
     Jθ = 2 * Lmax + 1 + Jextraθ
     Jϕ = 2 * Lmax + 1 + Jextraϕ
@@ -73,7 +79,8 @@ for Jextraθ in 0:1, Jextraϕ in 0:1
         Aᴴ[:, k] .= stm_ad_tmp * y
     end
 
-    @test norm(A' .- Aᴴ) / norm(A) < 1e-15
+    @test norm(A' .- Aᴴ) / norm(A) < 3e-14 # the stored A has less accurate Wigner d-matrices
+    @test norm(forwardmatrix(stm)' .- Aᴴ) / norm(A) < 3e-15
 
     fsarborder = SphericalFieldSampling(regularsamplingstrategy, αinc_arborder)
     stmarborder = AntennaFieldRepresentations.SphericalTransmitMap(swe, fsarborder)
@@ -99,7 +106,8 @@ for Jextraθ in 0:1, Jextraϕ in 0:1
         Aᴴ[:, k] .= stm_ad_tmp * y
     end
 
-    @test norm(A' .- Aᴴ) / norm(A) < 1e-15
+    @test norm(A' .- Aᴴ) / norm(A) < 3e-14 # the stored A has less accurate Wigner d-matrices
+    @test norm(forwardmatrix(stmarborder)' .- Aᴴ) / norm(A) < 3e-15
 
     gausssamplingstrategy = GaussLegendreθRegularϕSampling(
         Lmax + 1 + Jextraθ, 2Lmax + 2 + Jextraϕ
@@ -129,7 +137,8 @@ for Jextraθ in 0:1, Jextraϕ in 0:1
         Aᴴ[:, k] .= stm_ad_tmp * y
     end
 
-    @test norm(A' .- Aᴴ) / norm(A) < 1e-14
+    @test norm(A' .- Aᴴ) / norm(A) < 3e-14 # the stored A has less accurate Wigner d-matrices
+    @test norm(forwardmatrix(stmgauss)' .- Aᴴ) / norm(A) < 3e-15
 
     # a map gives the same result in every product, also after the adjoint one
     for M in (stm, stmarborder, stmgauss)
