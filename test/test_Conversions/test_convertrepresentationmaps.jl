@@ -75,3 +75,16 @@ pwe_ = similar(pwe)
 pwe_ .= crm_ * swe_ref
 
 @test norm(pwe_ - pwe_ref) / norm(pwe_ref) < 1e-16
+
+# Regression test: `spatialshift` had no method for plane waves
+let
+    shift = [0.4λ, -0.3λ, 0.2λ]
+    R = [6λ, 4λ, -5λ]
+    sampling = GaussLegendreθRegularϕSampling(41, 82)
+    pattern = changerepresentation(PlaneWaveExpansion, dipoles; samplingstrategy=sampling)
+    @test efield(spatialshift(pattern, shift), R) ≈ efield(dipoles, R - shift)
+
+    eθ, eϕ = ones(ComplexF64, 41, 82), fill(0.5im, 41, 82)
+    incident = PlaneWaveExpansion(Incident(), sampling, eθ, eϕ, k0)
+    @test efield(spatialshift(incident, shift), R) ≈ efield(incident, R - shift)
+end
