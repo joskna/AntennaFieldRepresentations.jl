@@ -806,6 +806,12 @@ function _initializebasisfunctionweightingpatterns(
         undef, size(fieldsampling.probeIDs)
     )
 
+    # a rotation changes the coefficients of a probe, but not the patterns of its modes
+    modepatterns = map(enumerate(fieldsampling.probes)) do (probeID, probe)
+        probeID in fieldsampling.probeIDs || return nothing
+        return _modepatterns(probe.aut_field, θvec, ϕvec)
+    end
+
     for k in eachindex(basisfunctionweightingpatterns)
         χ, θ, ϕ = fieldsampling.eulerangles[k]
 
@@ -816,15 +822,15 @@ function _initializebasisfunctionweightingpatterns(
             Radiated(), samplingstrategy, zeros(C, nθ, nϕ), zeros(C, nθ, nϕ), k0
         )
 
-        for (θind, θangle) in enumerate(θvec)
-            for (ϕind, ϕangle) in enumerate(ϕvec)
-                _eθ(basisfunctionweightingpatterns[k])[θind, ϕind], _eϕ(basisfunctionweightingpatterns[k])[θind, ϕind] = farfield(
-                    probefield, (θangle, ϕangle)
-                )
-
-                _eϕ(basisfunctionweightingpatterns[k])[θind, ϕind] *= -1
-            end
-        end
+        _farfields!(
+            _eθ(basisfunctionweightingpatterns[k]),
+            _eϕ(basisfunctionweightingpatterns[k]),
+            probefield,
+            θvec,
+            ϕvec,
+            modepatterns[fieldsampling.probeIDs[k]],
+        )
+        _eϕ(basisfunctionweightingpatterns[k]) .*= -1
     end
 
     phaseshiftmatrix = Array{C}(undef, nθ, nϕ)
@@ -844,6 +850,43 @@ function _initializebasisfunctionweightingpatterns(
     end
 
     return basisfunctionweightingpatterns
+end
+
+"""
+    _modepatterns(aut_field, θvec, ϕvec)
+
+Return the far fields of all spherical modes of `aut_field` in the directions of the grid `θvec`, `ϕvec`, one column per direction.
+Return `nothing` for other representations than a radiated `SphericalWaveExpansion`.
+"""
+_modepatterns(aut_field, θvec, ϕvec) = nothing
+function _modepatterns(aut_field::SphericalWaveExpansion{Radiated}, θvec, ϕvec)
+    patterns = [K_sℓm_array(length(aut_field), θ, ϕvec) for θ in θvec]
+    modes = 1:length(aut_field)
+    Kθ, Kϕ = ntuple(2) do i
+        columns = [view(p[i], modes, kϕ) for p in patterns, kϕ in eachindex(ϕvec)]
+        return sqrt(Z₀) * reduce(hcat, vec(columns))
+    end
+    return Kθ, Kϕ
+end
+
+"""
+    _farfields!(Eθ, Eϕ, aut_field, θvec, ϕvec, modepatterns)
+
+Store the far fields of `aut_field` in the directions of the grid `θvec`, `ϕvec`, see [`_modepatterns`](@ref).
+"""
+function _farfields!(Eθ, Eϕ, aut_field, θvec, ϕvec, ::Nothing)
+    for (kϕ, ϕ) in enumerate(ϕvec), (kθ, θ) in enumerate(θvec)
+        Eθ[kθ, kϕ], Eϕ[kθ, kϕ] = farfield(aut_field, (θ, ϕ))
+    end
+    return Eθ, Eϕ
+end
+function _farfields!(
+    Eθ, Eϕ, aut_field::SphericalWaveExpansion{Radiated}, θvec, ϕvec, (Kθ, Kϕ)::Tuple
+)
+    coefficients = collect(aut_field)
+    mul!(vec(Eθ), transpose(Kθ), coefficients)
+    mul!(vec(Eϕ), transpose(Kϕ), coefficients)
+    return Eθ, Eϕ
 end
 
 """
