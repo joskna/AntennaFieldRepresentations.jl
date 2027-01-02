@@ -94,7 +94,7 @@ and
 ```math
 \nabla g_0(\bm{r},\bm{r}') \times \mathbf{I}
 =
-\left(-\mathrm{j}k-\dfrac{1}{||\bm{r}-\bm{r}'||}\right) \bm{e}_r \times \mathbf{I}\, .
+\left(-\mathrm{j}k-\dfrac{1}{||\bm{r}-\bm{r}'||}\right) g_0(\bm{r},\bm{r}')\, \bm{e}_r \times \mathbf{I}\, .
 ```
 ### Radiated Fields of a Hertzian Dipole
 A Hertzian dipole is a model for an elementary electric dipole. Formally, it can be regardes as a special electric current distribution of the form
@@ -135,7 +135,7 @@ and
 ```math
 \bm{H}_{\text{Hertz}}(\bm{r})
 =I\,
-\left(-\mathrm{j}k-\dfrac{1}{||\bm{r}-\bm{r}'||}\right) \bm{e}_r \times \bm{\ell}\, .
+\left(-\mathrm{j}k-\dfrac{1}{||\bm{r}-\bm{r}'||}\right) g_0(\bm{r},\bm{r}')\, \bm{e}_r \times \bm{\ell}\, .
 ```
 
 ### Radiated Fields of a Fitzgerald Dipole
@@ -151,7 +151,7 @@ where ``I_{m}`` has the unit Volt and denotes the excitation of the dipole, ``\b
 ```math
 \bm{E}_{\text{Fitzgerald}}(\bm{r})
 =-I_{\mathrm{m}}\,
-\left(-\mathrm{j}k-\dfrac{1}{||\bm{r}-\bm{r}'||}\right) \bm{e}_r \times \bm{\ell}
+\left(-\mathrm{j}k-\dfrac{1}{||\bm{r}-\bm{r}'||}\right) g_0(\bm{r},\bm{r}')\, \bm{e}_r \times \bm{\ell}
 ``` 
 and
 ```math

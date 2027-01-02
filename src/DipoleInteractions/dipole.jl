@@ -117,7 +117,7 @@ end
 Scalar Greens function exp(-j*k₀*R)/(4*π*R)
 """
 function g₀(R::Number, k₀::Number)
-    return g₀(R, k₀, Radiated)
+    return g₀(R, k₀, Radiated())
 end
 function g₀(R::Number, k₀::Number, ::Radiated)
     return cis(-k₀ * R) / (4 * π * R) # exp(-j*k₀*r)/(4*π*r) 
@@ -182,7 +182,7 @@ end
 function Greensrot(R, dipoledir, k₀, ::Absorbed)
     d = cdist(R)
     eᵣ = real(R) / norm(real(R))
-    return cross(eᵣ, dipoledir) * g₀(d, k₀, Absorbed) * (1im * k₀ - 1 / d)
+    return cross(eᵣ, dipoledir) * g₀(d, k₀, Absorbed()) * (1im * k₀ - 1 / d)
 end
 function Greensrot(R, dipoledir, k₀, ::Incident)
     return (
@@ -262,7 +262,7 @@ function GreensE(R, dipoledir, k₀, ::Electric, ::Radiated)
     return -1im * k₀ * Z₀ * Greensdivdiv(R, dipoledir, k₀, Radiated())
 end
 function GreensE(R, dipoledir, k₀, ::Electric, ::Absorbed)
-    return 1im * k₀ * Z₀ * Greensdivdiv(R, dipoledir, k₀, Absorbed())
+    return -1im * k₀ * Z₀ * Greensdivdiv(R, dipoledir, k₀, Absorbed())
 end
 function GreensE(R, dipoledir, k₀, ::Electric, ::Incident)
     return (
@@ -302,7 +302,7 @@ function GreensH(R, dipoledir, k₀, ::Magnetic, ::Radiated)
     return -1im * k₀ / Z₀ * Greensdivdiv(R, dipoledir, k₀, Radiated())
 end
 function GreensH(R, dipoledir, k₀, ::Magnetic, ::Absorbed)
-    return 1im * k₀ / Z₀ * Greensdivdiv(R, dipoledir, k₀, Absorbed())
+    return -1im * k₀ / Z₀ * Greensdivdiv(R, dipoledir, k₀, Absorbed())
 end
 function GreensH(R, dipoledir, k₀, ::Magnetic, ::Incident)
     return (

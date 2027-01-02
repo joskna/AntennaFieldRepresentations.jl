@@ -55,3 +55,16 @@ end
 # @test typeof(αrad)==RadiatingSphericalExpansion{ComplexF64}
 # @test typeof(αabs)==AbsorbedSphericalExpansion{ComplexF64}
 # @test typeof(αinc)==IncidentSphericalExpansion{ComplexF64}
+
+# Regression test: `αinc_dipole` must give the field of an x-polarized dipole at `z`
+let
+    z = 3λ
+    dipole = HertzArray([[0.0, 0.0, z]], [complex.([1.0, 0.0, 0.0])], [complex(1.0)], k0)
+    coefficients = AntennaFieldRepresentations.αinc_dipole(z, 14, k0)
+    incident = SphericalWaveExpansion(Incident(), coefficients, k0)
+    for R in ([0.1λ, 0.2λ, 0.1λ], [-0.2λ, 0.1λ, -0.15λ])
+        @test efield(incident, R) ≈ efield(dipole, R)
+        @test hfield(incident, R) ≈ hfield(dipole, R)
+    end
+    @test length(AntennaFieldRepresentations.αinc_dipole(z, 1, k0)) == 6
+end

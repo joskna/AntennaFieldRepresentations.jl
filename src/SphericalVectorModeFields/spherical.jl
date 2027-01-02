@@ -579,14 +579,15 @@ Compare Hansen: "Spherical Near-Field Measurements" Appendix A1.6
 function αinc_dipole(z::Real, L::Integer, wavenumber::Real)
     αin = FirstOrderSphericalCoefficients(zeros(ComplexF64, sℓm_to_j(2, L, L)))
 
-    hℓ, dhℓ = R_dependencies_array(Radiated(), L, wavenumber * z)
+    # the arrays start with order 0, and the last derivative is not filled
+    hℓ, dhℓ = R_dependencies_array(Radiated(), L + 1, wavenumber * z)
     for ℓ in 1:L
         sqrtfac = sqrt((2 * ℓ + 1) / pi)
 
-        αin[sℓm_to_j(1, ℓ, 1)] = -(1im) * sqrtfac * hℓ[ℓ]
-        αin[sℓm_to_j(2, ℓ, 1)] = -(1im) * sqrtfac * hℓ[ℓ]
-        αin[sℓm_to_j(1, ℓ, -1)] = sqrtfac * dhℓ[ℓ]
-        αin[sℓm_to_j(2, ℓ, -1)] = -sqrtfac * dhℓ[ℓ]
+        αin[sℓm_to_j(1, ℓ, 1)] = -(1im) * sqrtfac * hℓ[ℓ + 1]
+        αin[sℓm_to_j(1, ℓ, -1)] = -(1im) * sqrtfac * hℓ[ℓ + 1]
+        αin[sℓm_to_j(2, ℓ, 1)] = sqrtfac * dhℓ[ℓ + 1]
+        αin[sℓm_to_j(2, ℓ, -1)] = -sqrtfac * dhℓ[ℓ + 1]
     end
     αin .*= sqrt(Z₀) * 0.25 * wavenumber
     return αin
