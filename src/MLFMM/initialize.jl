@@ -146,11 +146,10 @@ function _initialize_transfers(
                     sourcesampling = nodefarfields[sourcenode].samplingstrategy
                     θs, ϕs = samples(receivesampling) .- samples(sourcesampling)
 
-                    maximum(abs.(θs)) > 1e-13 && DimensionMismatch(
-                        "Samplings before and after Transfer don't match."
-                    )
-                    maximum(abs.(ϕs)) > 1e-13 && DimensionMismatch(
-                        "Samplings before and after Transfer don't match."
+                    max(maximum(abs, θs), maximum(abs, ϕs)) > 1e-13 && throw(
+                        DimensionMismatch(
+                            "Samplings before and after Transfer don't match."
+                        ),
                     )
 
                     # newtransfer = 
@@ -369,6 +368,15 @@ function _getpoints(functionspace::DipoleArray)
 end
 function _getpoints(sampling::IrregularFieldSampling)
     return SVector{3}.(vec(sampling.positions))
+end
+
+# The far fields of sources and probes are evaluated at their own wavenumbers. A deviation causes an
+# error which increases with the deviation and with the size of the sources and probes.
+function _checkwavenumber(object, name, wavenumber)
+    k = getwavenumber(object)
+    isapprox(k, wavenumber; rtol=1e-3) ||
+        throw(ArgumentError("the $name has the wavenumber $k instead of $wavenumber"))
+    return nothing
 end
 
 """

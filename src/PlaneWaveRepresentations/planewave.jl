@@ -41,6 +41,12 @@ function PlaneWaveExpansion(
     a, b = size(Eθ)
     a_, b_ = size(Eϕ)
     !(a == a_ && b == b_) && error("Dimensions of Eθ and Eϕ must be equal")
+    Nθ, Nϕ = length.(samples(samplingstrategy))
+    (a, b) == (Nθ, Nϕ) || throw(
+        DimensionMismatch(
+            "the sampling strategy has $Nθ × $Nϕ samples, got $a × $b values"
+        ),
+    )
     Eθϕ = Array{C}(undef, a, b, 2)
     Eθϕ[:, :, 1] .= Eθ
     Eθϕ[:, :, 2] .= Eϕ

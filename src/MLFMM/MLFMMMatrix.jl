@@ -115,6 +115,10 @@ function MLFMMTransmitMap(
     orderθ = something(orderθ, _interpolationorder(expectedaccuracy))
     orderϕ = something(orderϕ, _interpolationorder(expectedaccuracy))
 
+    basisfunctions isa AntennaFieldRepresentation &&
+        _checkwavenumber(basisfunctions, "AUT field", wavenumber)
+    foreach(p -> _checkwavenumber(p, "probe antenna", wavenumber), fieldsampling.probes)
+
     sourcepoints = _getpoints(basisfunctions)
     receivepoints = _getpoints(fieldsampling)
 

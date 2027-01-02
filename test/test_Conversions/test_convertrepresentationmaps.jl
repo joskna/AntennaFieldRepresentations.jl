@@ -100,3 +100,16 @@ let
     AntennaFieldRepresentations.transfer!(preallocated, pwe_ref, R; reset=false)
     @test preallocated ≈ 2 * incident
 end
+
+# Wrong input, which gave a wrong result or an error without a hint
+let
+    sampling = GaussLegendreθRegularϕSampling(6, 12)
+    for (Nθ, Nϕ) in ((7, 12), (6, 10))
+        E = ones(ComplexF64, Nθ, Nϕ)
+        @test_throws DimensionMismatch PlaneWaveExpansion(Radiated(), sampling, E, E, k0)
+    end
+    for strategy in (RegularθRegularϕSampling, GaussLegendreθRegularϕSampling)
+        @test_throws ArgumentError strategy(0, 8)
+        @test_throws ArgumentError strategy(8, 0)
+    end
+end
