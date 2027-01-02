@@ -862,6 +862,11 @@ function _initializelevelresamplemaps(
     verbose::Bool=false,
 ) where {Y}
     verbose && @info "Assemble resample maps"
+    samplingtype <: RegularθRegularϕSampling && throw(
+        ArgumentError(
+            "the MLFMM needs GaussLegendreθRegularϕSampling, a regular θ-sampling is too coarse",
+        ),
+    )
     levels = AntennaFieldRepresentations.levels(tree)
 
     θmaptype = LocalθResampleMap{samplingtype,samplingtype,orderθ,T}

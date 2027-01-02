@@ -104,6 +104,19 @@ function _standardsampling(Lmax::Integer)
     return GaussLegendreθRegularϕSampling(Nθ, Jϕ)
 end
 
+# Weights for ∫ f(θ) sin(θ) dθ on [0, π] from regular samples on the θ-circle: f is expanded into
+# cosines up to order Jθ ÷ 2, which are integrated exactly. See C. W. Clenshaw and A. R. Curtis,
+# "A method for numerical integration on an automatic computer", Numer. Math. 2, 1960.
+function _regularθweights(Jθ::Integer, θs)
+    coefficient(m) = (m == 0 || 2 * m == Jθ ? 1 : 2) * _Πfun(m)
+    weights = [sum(coefficient(m) * cos(m * θ) for m in 0:2:(Jθ ÷ 2)) for θ in θs]
+    weights .*= 2 / Jθ
+    # the circle contains the samples at the poles once and all others twice
+    weights[1] /= 2
+    iseven(Jθ) && (weights[end] /= 2)
+    return weights
+end
+
 """
     weightsandsamples(samplingstrategy::SphereSamplingStrategy) -> ( θweights::Array{Float64,1}, ϕweights::Array{Float64,1}, θs::Array{Float64,1}, ϕs::Array{Float64,1} )
 
@@ -116,7 +129,7 @@ function weightsandsamples(samplingstrategy::RegularθRegularϕSampling)
     ϕs = dϕ * collect(0:(nϕ - 1))
     θs = dθ * collect(0:(nθ - 1))
     ϕweights = fill!(Vector{Float64}(undef, nϕ), dϕ)
-    θweights = sin.(θs)
+    θweights = _regularθweights(samplingstrategy.Jθ, θs)
 
     return Float64.(θweights), Float64.(ϕweights), Float64.(θs), Float64.(ϕs)
 end

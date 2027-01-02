@@ -103,3 +103,43 @@ end
         @test transpose(A) * y ≈ transpose(Amat) * y
     end
 end
+
+@testset "Interpolation of regular samples close to the poles" begin
+    for Jθ in (40, 41)
+        pattern = changerepresentation(
+            PlaneWaveExpansion, dipoles; samplingstrategy=RegularθRegularϕSampling(Jθ, 42)
+        )
+        for θϕ in ((0.05, 0.3), (0.2, 2.0), (3.1, 4.0))
+            ff = collect(farfield(dipoles, θϕ))
+            values = collect(AntennaFieldRepresentations.interpolate(θϕ, pattern))
+            @test norm(values - ff) < 1e-4 * maximum(abs, pattern)
+        end
+    end
+end
+
+@testset "Resampling from and to regular samples" begin
+    sampled(strategy) =
+        changerepresentation(PlaneWaveExpansion, dipoles; samplingstrategy=strategy)
+    for original in (
+            GaussLegendreθRegularϕSampling(40, 80),
+            RegularθRegularϕSampling(79, 80),
+            RegularθRegularϕSampling(80, 80),
+        ),
+        target in (
+            GaussLegendreθRegularϕSampling(12, 31),
+            RegularθRegularϕSampling(21, 30),
+            RegularθRegularϕSampling(22, 31),
+        )
+
+        exact = sampled(target)
+        resampled = AntennaFieldRepresentations.resample(target, sampled(original))
+        @test maximum(abs, resampled - exact) < 1e-7 * maximum(abs, exact)
+        A = AntennaFieldRepresentations.ResampleMap(target, original)
+        x, y = ComplexF64.(cis.(1:size(A, 2))), ComplexF64.(cis.((1:size(A, 1)) .^ 2))
+        @test transpose(y) * (A * x) ≈ transpose(transpose(A) * y) * x
+    end
+    # the MLFMM would integrate products of the double order on these samples
+    @test_throws ArgumentError MLFMMSource(
+        dipoles, k0; samplingtype=RegularθRegularϕSampling
+    )
+end

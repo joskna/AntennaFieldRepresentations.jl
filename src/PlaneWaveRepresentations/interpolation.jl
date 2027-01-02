@@ -124,66 +124,39 @@ end
 #     )
 # end
 
-function _split_θ_interpolationparams(wθ, iθrange, Nθ)
-    # Nθ, Nϕ = size(Ematr)
-    iθrange .= map_θrange!(iθrange, Nθ)
+"""
+    _θring(θvec::AbstractVector, i::Integer) -> row, θ
 
-    ks = [k for (k, θind) in enumerate(iθrange) if θind > 0]
-    ks2 = [k for (k, θind) in enumerate(iθrange) if θind <= 0]
-
-    θinds_pos = [θind for θind in iθrange if θind > 0]
-    θinds_neg = -[θind for θind in iθrange if θind <= 0] .+ 1
-
-    wθ_pos = view(wθ, ks)
-    wθ_neg = -view(wθ, ks2)
-
-    return wθ_pos, wθ_neg, θinds_pos, θinds_neg
+Return row and angle of sample `i` on the full θ-circle, which continues `θvec` beyond the
+poles. Rows on the opposite side of the sphere (at ϕ + π) are negative. A sample at a pole is
+counted once.
+"""
+function _θring(θvec, i)
+    N = length(θvec)
+    north, south = θvec[1] < 1e-9, θvec[end] > pi - 1e-9
+    turns, k = fldmod1(i, 2 * N - north - south)
+    k <= N && return k, θvec[k] + 2 * pi * (turns - 1)
+    row = 2 * N + 1 - south - k
+    return -row, 2 * pi * turns - θvec[row]
 end
 
 """
-    θsequence(θvec::Array{<:Real, 1}, iθrange::Array{<:Integer,1})
+    _θinterpolation(θvec, θnew, orderθ; shift=0) -> θinds, posθrange, negθrange, weights
 
-Truncate and/or periodically extend `θvec` to create `θsequence` matching the index range in `iθrange`.
+Return rows and weights of the `orderθ` samples around `θnew` on the θ-circle. The rows in
+`θinds[negθrange]` belong to the opposite side of the sphere (at ϕ + π). With `shift`, the used
+samples are not centered around `θnew`.
 """
-function θsequence(θvec::Array{<:Real,1}, iθrange)
-    if iθrange[1] < 1
-        # attach shifted copy of θvec before θvec
-        # maximum shiftvalue must be smaller than min(θvec)
-        shiftvalue = ((θvec[end] - θvec[1]) ÷ pi + 1) * pi
-        newθvec = [θvec .- shiftvalue; θvec]
-        newiθrange = iθrange .+ length(θvec)
-        return θsequence(newθvec, newiθrange)
-    elseif iθrange[end] > length(θvec)
-        # attach shifted copy of θvec before θvec
-        # maximum shiftvalue must be smaller than min(θvec)
-        shiftvalue = ((θvec[end] - θvec[1]) ÷ pi + 1) * pi
-        newθvec = [θvec; θvec .+ shiftvalue]
-        return θsequence(newθvec, iθrange)
-    end
-    # Nθ=length(θvec)
-    # mappediθrange=map_θrange!(copy(iθrange), Nθ)
-    # ks = [k for (k, θind) in enumerate(mappediθrange) if θind <= 0]
-    # mappediθrange[ks]= -mappediθrange[ks] .+ 1
-
-    return θvec[iθrange]
+function _θinterpolation(θvec, θnew, orderθ; shift=0)
+    iθ₀ = find_next_smaller_θind(θvec, θnew) + orderθ ÷ 2 + shift
+    ring = [_θring(θvec, i) for i in (iθ₀ - orderθ + 1):iθ₀]
+    rows = first.(ring)
+    weights = sign.(rows) .* lagrange_interpolation_weights(last.(ring), θnew)
+    order = [findall(>(0), rows); findall(<(0), rows)]
+    npos = count(>(0), rows)
+    return abs.(rows[order]), 1:npos, (npos + 1):orderθ, weights[order]
 end
 
-"""
-    map_θrange!(iθrange, Nθ)
-
-Map the index range `iθrange` to values between `-Nθ+1` and  `Nθ`.
-"""
-function map_θrange!(iθrange, Nθ::Integer)
-    iθrange = mod.(iθrange, 2 * Nθ)
-    for k in eachindex(iθrange)
-        if iθrange[k] > Nθ
-            iθrange[k] += -2 * Nθ
-        elseif iθrange[k] < -Nθ + 1
-            iθrange[k] += 2 * Nθ
-        end
-    end
-    return iθrange
-end
 """
     map_ϕrange!(iϕrange, Nθ, ::Val(leniϕrange))
 
@@ -387,7 +360,6 @@ end
 # ) where {C<:Complex,T<:Real}
 
 #     Nθ, Nϕ = size(Eθmatr)
-#     iθrange = map_θrange!(iθrange, Nθ)
 #     iϕrange = map_ϕrange!(iϕrange, Nϕ)
 
 #     Eθvals = Vector{C}(undef, length(iθrange))
@@ -421,7 +393,6 @@ end
 # ) where {C<:Complex}
 
 #     Nθ, Nϕ = size(Eθmatr)
-#     iθrange = map_θrange!(iθrange, Nθ)
 #     iϕrange = 1:Nϕ
 #     iϕrange_new = map_ϕrange!((iϕrange) .+ (Nϕ ÷ 2), Nϕ)
 
@@ -464,16 +435,7 @@ function initialize_interpolation(
 ) where {T}
     θnew, ϕnew = θnewϕnew
 
-    iθ₀ = find_next_smaller_θind(θvec, θnew) + orderθ ÷ 2
-    iθrange = ((iθ₀ - orderθ + 1):iθ₀)
-    wθ = lagrange_interpolation_weights(θsequence(θvec, iθrange), θnew)
-    wθ_pos, wθ_neg, θinds_pos, θinds_neg = _split_θ_interpolationparams(
-        wθ, Vector(iθrange), length(θvec)
-    )
-    wθ = [wθ_pos; wθ_neg]
-    θinds = [θinds_pos; θinds_neg]
-    posθrange = 1:length(wθ_pos)
-    negθrange = (length(wθ_pos) + 1):length(wθ)
+    θinds, posθrange, negθrange, wθ = _θinterpolation(θvec, θnew, orderθ)
 
     storage = zeros(Complex{T}, 1, orderϕ)
 

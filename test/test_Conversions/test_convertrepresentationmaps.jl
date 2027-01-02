@@ -75,3 +75,39 @@ pwe_ = similar(pwe)
 pwe_ .= crm_ * swe_ref
 
 @test norm(pwe_ - pwe_ref) / norm(pwe_ref) < 1e-16
+
+# Regression test: fields of plane-wave expansions with regular θ-samples were too large
+let
+    R = [8λ, 3λ, 5λ]
+    for (Jθ, Jϕ) in ((61, 62), (62, 64))
+        regular = changerepresentation(
+            PlaneWaveExpansion, dipoles; samplingstrategy=RegularθRegularϕSampling(Jθ, Jϕ)
+        )
+        @test efield(regular, R) ≈ efield(dipoles, R)
+        @test hfield(regular, R) ≈ hfield(dipoles, R)
+        @test collect(ehfield(regular, R)) ≈ collect(ehfield(dipoles, R))
+    end
+end
+
+# Regression test: fields of incident plane waves with regular θ-samples were Jθ / 2π times too large.
+# The far field of a real dipole as plane-wave spectrum gives the standing wave 4πj/k0 * real(E).
+let
+    position, moment = [0.3λ, -0.1λ, 0.2λ], complex.([1.0, 2.0, 0.5])
+    dipole = HertzArray([position], [moment], [complex(1.0)], k0)
+    R = position + 1.5λ * normalize([1.0, 0.5, -0.7])
+    E = 4π * im / k0 * real(efield(dipole, R))
+    H = -4π / k0 * imag(hfield(dipole, R))
+    for (Jθ, limit) in ((41, 1e-4), (42, 1e-4), (61, 1e-8), (62, 1e-8))
+        sampling = RegularθRegularϕSampling(Jθ, 62)
+        pattern = changerepresentation(
+            PlaneWaveExpansion, dipole; samplingstrategy=sampling
+        )
+        spectrum = PlaneWaveExpansion(
+            Incident(), sampling, pattern.EθEϕ[:, :, 1], pattern.EθEϕ[:, :, 2], k0
+        )
+        @test efield(spectrum, R) ≈ E rtol = limit
+        @test hfield(spectrum, R) ≈ H rtol = limit
+        @test collect(ehfield(spectrum, R)) ≈ [E, H] rtol = limit
+        @test sum(weightsandsamples(sampling)[1]) ≈ 2
+    end
+end

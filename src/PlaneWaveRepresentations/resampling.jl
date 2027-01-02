@@ -175,78 +175,29 @@ function LocalθLocalϕResampleMap(
 end
 
 function _intermediate_samplingstrategy(
-    targetsamplingstrategy::GaussLegendreθRegularϕSampling,
-    originalsamplingstrategy::GaussLegendreθRegularϕSampling,
+    targetsamplingstrategy::GaussLegendreθRegularϕSampling, originalsamplingstrategy
 )
-    Jϕ_old = originalsamplingstrategy.Jϕ
-
-    Nθ_new = targetsamplingstrategy.Nθ
-
-    return GaussLegendreθRegularϕSampling(Nθ_new, Jϕ_old)
+    return GaussLegendreθRegularϕSampling(
+        targetsamplingstrategy.Nθ, originalsamplingstrategy.Jϕ
+    )
 end
-
 function _intermediate_samplingstrategy(
-    targetsamplingstrategy::RegularθRegularϕSampling,
-    originalsamplingstrategy::GaussLegendreθRegularϕSampling,
+    targetsamplingstrategy::RegularθRegularϕSampling, originalsamplingstrategy
 )
-    Jϕ_old = originalsamplingstrategy.Jϕ
-
-    Jθ_new = targetsamplingstrategy.Jθ
-
-    return RegularθRegularϕSampling(Jθ_new, Jϕ_old)
+    return RegularθRegularϕSampling(targetsamplingstrategy.Jθ, originalsamplingstrategy.Jϕ)
 end
 
 function _planθweightsandindices(θvec_new, θvec_old, orderθ, T)
-    newθlength = length(θvec_new)
-    nθ_old = length(θvec_old)
-    θweights = Vector{SVector{orderθ,T}}(undef, newθlength)
-    θindices = Vector{MVector{orderθ,Int64}}(undef, newθlength)
-    wθ_pos = Vector{SVector}(undef, newθlength)
-    wθ_neg = Vector{SVector}(undef, newθlength)
-    θinds_pos = Vector{SVector}(undef, newθlength)
-    θinds_neg = Vector{SVector}(undef, newθlength)
-    indold = 0
-    maxindex = Int(ceil(length(θvec_new) / 2))
-    for kθ in 1:maxindex
-        startindex = maximum([indold, 1])
-        θnew = θvec_new[kθ]
-        indold = find_next_smaller_θind(θvec_old[startindex:end], θnew) + startindex
-        iθ₀ = indold + orderθ ÷ 2
-        # iθrange = map_θrange!(((iθ₀ - orderθ + 1):iθ₀), nθ_old)
-        # iθrange_mirrored = -(iθrange) .+ (nθ_old + 1)
-        iθrange = ((iθ₀ - orderθ + 1):iθ₀)
-        wθ = lagrange_interpolation_weights(θsequence(θvec_old, iθrange), θnew)
-        iθrange = map_θrange!(((iθ₀ - orderθ + 1):iθ₀), nθ_old)
-        iθrange_mirrored = -(iθrange) .+ (nθ_old + 1)
-        # wθ= _sign_θinterpolationweights!(wθ, iθrange, nθ_old)
-
-        θweights[kθ] = SVector{orderθ,T}(wθ)
-        θindices[kθ] = iθrange
-
-        θweights[end - kθ + 1] = SVector{orderθ}(convert.(T, wθ))
-        θindices[end - kθ + 1] = iθrange_mirrored
-    end
-    for kθ in eachindex(θvec_new)
-        wθ_pos_tmp, wθ_neg_tmp, θinds_pos_tmp, θinds_neg_tmp = _split_θ_interpolationparams(
-            θweights[kθ], θindices[kθ], nθ_old
-        )
-        wθ_pos[kθ] = SVector{length(wθ_pos_tmp)}(wθ_pos_tmp)
-        wθ_neg[kθ] = SVector{length(wθ_neg_tmp)}(wθ_neg_tmp)
-        θinds_pos[kθ] = SVector{length(wθ_pos_tmp)}(θinds_pos_tmp)
-        θinds_neg[kθ] = SVector{length(wθ_neg_tmp)}(θinds_neg_tmp)
-    end
-
     θweights = Vector{SVector{orderθ,T}}(undef, length(θvec_new))
     θindices = Vector{SVector{orderθ,Int64}}(undef, length(θvec_new))
     posθranges = Vector{UnitRange{Int}}(undef, length(θvec_new))
     negθranges = Vector{UnitRange{Int}}(undef, length(θvec_new))
-    for k in eachindex(θindices)
-        posθranges[k] = 1:length(θinds_pos[k])
-        negθranges[k] = (length(θinds_pos[k]) + 1):orderθ
-        θindices[k] = SVector{orderθ,Int64}([θinds_pos[k]; θinds_neg[k]])
-        θweights[k] = SVector{orderθ,T}([wθ_pos[k]; wθ_neg[k]])
+    for (k, θnew) in enumerate(θvec_new)
+        shift = θnew < pi / 2 ? 1 : -1 # one sample more on the side of the equator
+        θindices[k], posθranges[k], negθranges[k], θweights[k] = _θinterpolation(
+            θvec_old, θnew, orderθ; shift=shift
+        )
     end
-
     return θweights, θindices, posθranges, negθranges
 end
 
