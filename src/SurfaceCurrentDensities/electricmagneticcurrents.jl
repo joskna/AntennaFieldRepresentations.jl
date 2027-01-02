@@ -99,6 +99,40 @@ end
 function getwavenumber(currents::ElectricMagneticCurrentDensity)
     return currents.wavenumber
 end
+function setwavenumber!(currents::T, val::Number) where {T<:ElectricMagneticCurrentDensity}
+    return T(currents.electricspace, currents.magneticspace, currents.excitations, val)
+end
+
+function spatialshift(currents::ElectricMagneticCurrentDensity, R)
+    # `similar` shares the meshes, which must not be moved
+    return spatialshift!(deepcopy(currents), currents, R)
+end
+# the vertices of all meshes and the reference points of the basis functions
+function _pointlists(currents::ElectricMagneticCurrentDensity)
+    electric, magnetic = currents.electricspace, currents.magneticspace
+    return (
+        _vertexlists(BEAST.geometry(electric))...,
+        _vertexlists(BEAST.geometry(magnetic))...,
+        BEAST.positions(electric),
+        BEAST.positions(magnetic),
+    )
+end
+_vertexlists(mesh) = (CompScienceMeshes.vertices(mesh),)
+function _vertexlists(mesh::CompScienceMeshes.BarycentricRefinement)
+    return (_vertexlists(mesh.mesh)..., _vertexlists(mesh.parent)...)
+end
+function spatialshift!(
+    shifted_currents::T, currents::T, R
+) where {T<:ElectricMagneticCurrentDensity}
+    shift = Ref(SVector{3}(R))
+    for (shiftedpoints, points) in zip(_pointlists(shifted_currents), _pointlists(currents))
+        shiftedpoints === points &&
+            throw(ArgumentError("the shifted currents need their own copy of the mesh"))
+        shiftedpoints .= points .+ shift
+    end
+    shifted_currents.excitations .= currents.excitations
+    return shifted_currents
+end
 
 """
     electriccurrents(currents::ElectricMagneticCurrentDensity) -> SurfaceCurrentDensity

@@ -62,6 +62,22 @@ let
     fs = IrregularFieldSampling(positions, angles, ones(Int, length(angles)), [probe])
 
     @testset "Fields of electric and magnetic currents" begin
+        # shifted currents, and a changed wavenumber
+        shift, R = [3.0, -1.0, 0.5], [0.4, 2.5, -0.3]
+        for magneticspace in (rwg, bc)
+            both = ElectricMagneticCurrentDensity(
+                Radiated(), rwg, x, k0; magneticspace=magneticspace
+            )
+            shifted = spatialshift(both, shift)
+            E = efield(both, R)
+            @test efield(shifted, R + shift) ≈ E
+            sampling = EfieldSampling([SVector{3}(R + shift)], k0)
+            @test relativeerror(MLFMMTransmitMap(shifted, sampling, k0) * shifted, E) < 1e-3
+            @test both.electricspace.geo.vertices == mesh.vertices
+            @test_throws ArgumentError spatialshift!(similar(both), both, shift)
+            @test getwavenumber(setwavenumber!(both, 3.0)) == 3.0
+        end
+
         θ, ϕ = 0.7, 1.9
         eᵣ = [sin(θ) * cos(ϕ), sin(θ) * sin(ϕ), cos(θ)]
         eθ = [cos(θ) * cos(ϕ), cos(θ) * sin(ϕ), -sin(θ)]
