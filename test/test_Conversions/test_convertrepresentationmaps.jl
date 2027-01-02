@@ -75,3 +75,41 @@ pwe_ = similar(pwe)
 pwe_ .= crm_ * swe_ref
 
 @test norm(pwe_ - pwe_ref) / norm(pwe_ref) < 1e-16
+
+# Regression test: `spatialshift` had no method for plane waves
+let
+    shift = [0.4λ, -0.3λ, 0.2λ]
+    R = [6λ, 4λ, -5λ]
+    sampling = GaussLegendreθRegularϕSampling(41, 82)
+    pattern = changerepresentation(PlaneWaveExpansion, dipoles; samplingstrategy=sampling)
+    @test efield(spatialshift(pattern, shift), R) ≈ efield(dipoles, R - shift)
+
+    eθ, eϕ = ones(ComplexF64, 41, 82), fill(0.5im, 41, 82)
+    incident = PlaneWaveExpansion(Incident(), sampling, eθ, eϕ, k0)
+    @test efield(spatialshift(incident, shift), R) ≈ efield(incident, R - shift)
+end
+
+# Regression test: `transfer!` with a vector always threw an error
+let
+    R = [6λ, 4λ, -5λ]
+    incident = AntennaFieldRepresentations.transfer(pwe_ref, R)
+    @test efield(incident, [0.1λ, 0.0, 0.2λ]) ≈ efield(dipoles, R + [0.1λ, 0.0, 0.2λ])
+    preallocated = similar(incident)
+    AntennaFieldRepresentations.transfer!(preallocated, pwe_ref, R)
+    @test preallocated == incident
+    AntennaFieldRepresentations.transfer!(preallocated, pwe_ref, R; reset=false)
+    @test preallocated ≈ 2 * incident
+end
+
+# Wrong input, which gave a wrong result or an error without a hint
+let
+    sampling = GaussLegendreθRegularϕSampling(6, 12)
+    for (Nθ, Nϕ) in ((7, 12), (6, 10))
+        E = ones(ComplexF64, Nθ, Nϕ)
+        @test_throws DimensionMismatch PlaneWaveExpansion(Radiated(), sampling, E, E, k0)
+    end
+    for strategy in (RegularθRegularϕSampling, GaussLegendreθRegularϕSampling)
+        @test_throws ArgumentError strategy(0, 8)
+        @test_throws ArgumentError strategy(8, 0)
+    end
+end

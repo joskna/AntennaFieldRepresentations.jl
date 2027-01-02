@@ -112,7 +112,7 @@ The probe dipole moments are normalized such that the received signal equals the
 - `wavenumber::Real` : The wavenumber `k₀` of the probes. It must equal the wavenumber of the `AntennaFieldRepresentation` to be sampled, since fast transmission algorithms (e.g. `MLFMMTransmitMap`) evaluate the probe patterns at the probe's wavenumber.
 
 !!! compat
-    The method `EfieldSampling(positions)` without a wavenumber is deprecated. It creates probes with wavenumber zero, which only works for pointwise evaluation via `transmit` but yields wrong (all-zero) results with `MLFMMTransmitMap`.
+    The method `EfieldSampling(positions)` without a wavenumber is deprecated. It creates probes with wavenumber zero, which only works for pointwise evaluation via `transmit` but not with `MLFMMTransmitMap`.
 """
 function EfieldSampling(positions::Vector{V}, wavenumber::Real) where {V}
     T = float(eltype(V))
@@ -125,7 +125,7 @@ end
 function EfieldSampling(positions::Vector{V}) where {V}
     Base.depwarn(
         "`EfieldSampling(positions)` is deprecated, use `EfieldSampling(positions, wavenumber)` instead. " *
-        "Without a wavenumber, the probes have wavenumber zero and `MLFMMTransmitMap` returns wrong results.",
+        "Without a wavenumber, the probes have wavenumber zero, which `MLFMMTransmitMap` does not accept.",
         :EfieldSampling,
     )
     return EfieldSampling(positions, zero(float(eltype(V))))
@@ -147,7 +147,7 @@ The probe dipole moments are normalized such that the received signal equals the
 - `wavenumber::Real` : The wavenumber `k₀` of the probes. It must equal the wavenumber of the `AntennaFieldRepresentation` to be sampled, since fast transmission algorithms (e.g. `MLFMMTransmitMap`) evaluate the probe patterns at the probe's wavenumber.
 
 !!! compat
-    The method `HfieldSampling(positions)` without a wavenumber is deprecated. It creates probes with wavenumber zero, which only works for pointwise evaluation via `transmit` but yields wrong (all-zero) results with `MLFMMTransmitMap`.
+    The method `HfieldSampling(positions)` without a wavenumber is deprecated. It creates probes with wavenumber zero, which only works for pointwise evaluation via `transmit` but not with `MLFMMTransmitMap`.
 """
 function HfieldSampling(positions::Vector{V}, wavenumber::Real) where {V}
     T = float(eltype(V))
@@ -162,7 +162,7 @@ end
 function HfieldSampling(positions::Vector{V}) where {V}
     Base.depwarn(
         "`HfieldSampling(positions)` is deprecated, use `HfieldSampling(positions, wavenumber)` instead. " *
-        "Without a wavenumber, the probes have wavenumber zero and `MLFMMTransmitMap` returns wrong results.",
+        "Without a wavenumber, the probes have wavenumber zero, which `MLFMMTransmitMap` does not accept.",
         :HfieldSampling,
     )
     return HfieldSampling(positions, zero(float(eltype(V))))

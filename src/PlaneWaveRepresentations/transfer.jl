@@ -131,27 +131,26 @@ function transfer(
 ) where {T,Y,C}
     # L=transfer.L
     # pattern.L != L && ErrorException("FarFieldPattern and PlannedTransfer must have the same order L !")
-    L = tr.L
-
-    a, b = size(_eθ(pattern))
-
-    patternout = PlaneWaveExpansion(
-        Incident(),
-        pattern.samplingstrategy,
-        Matrix(_eθ(pattern)),
-        Matrix(_eϕ(pattern)),
-        getwavenumber(pattern),
+    EθEϕ = similar(pattern.EθEϕ)
+    incidentfield = PlaneWaveExpansion{Incident,Y,C}(
+        pattern.samplingstrategy, EθEϕ, getwavenumber(pattern), vec(EθEϕ)
     )
-
-    # println(_eθ(patternout))
-
+    return transfer!(incidentfield, pattern, tr)
+end
+function transfer!(
+    incidentfield::PlaneWaveExpansion{Incident,Y,C},
+    farfield::PlaneWaveExpansion{Radiated,Y,C},
+    tr::OnTheFlyTransfer;
+    reset::Bool=true,
+) where {Y,C}
     R = tr.R
     d = cdist(R)
     kd = (tr.k0 * d)
 
-    h2 = collectsphericalHankel2(L + 1, kd)
+    h2 = collectsphericalHankel2(tr.L + 1, kd)
 
-    θvec, ϕvec = samples(pattern.samplingstrategy)
+    θvec, ϕvec = samples(farfield.samplingstrategy)
+    transfermatrix = similar(_eθ(farfield))
 
     for k in eachindex(ϕvec)
         sinp, cosp = sincos(ϕvec[k])
@@ -160,15 +159,15 @@ function transfer(
             er = [sint * cosp; sint * sinp; cost]
             fac = C(0)
             Pℓ = collectPl(tr.L, er ⋅ real(R) / norm(real(R)))
-            for ℓ in 0:L
+            for ℓ in 0:(tr.L)
                 fac += _imaginarypowerofℓ(ℓ) .* (2 .* ℓ .+ 1) .* h2[ℓ .+ 1] .* Pℓ[ℓ .+ 1]
             end
-            fac = C(0, -0.25) * fac / pi * getwavenumber(pattern)
-            _eθ(patternout)[kk, k] = _eθ(pattern)[kk, k] * fac
-            _eϕ(patternout)[kk, k] = _eϕ(pattern)[kk, k] * fac
+            transfermatrix[kk, k] = C(0, -0.25) * fac / pi * getwavenumber(farfield)
         end
     end
-    return patternout
+    _muladd_or_mulreset!(_eθ(incidentfield), _eθ(farfield), transfermatrix; reset=reset)
+    _muladd_or_mulreset!(_eϕ(incidentfield), _eϕ(farfield), transfermatrix; reset=reset)
+    return incidentfield
 end
 
 function _imaginarypowerofℓ(ℓ::I) where {I<:Integer}
@@ -189,11 +188,15 @@ end
 function transfer(
     pattern::PlaneWaveExpansion{Radiated}, R::AbstractVector{T}
 ) where {T<:Real}
+    return transfer(pattern, _ontheflytransfer(pattern, R))
+end
+function _ontheflytransfer(
+    pattern::PlaneWaveExpansion{Radiated}, R::AbstractVector{T}
+) where {T<:Real}
     L = equivalentorder(pattern)
-    tr = OnTheFlyTransfer{typeof(pattern.samplingstrategy),T}(
+    return OnTheFlyTransfer{typeof(pattern.samplingstrategy),T}(
         SVector{3,T}(R), getwavenumber(pattern), L, pattern.samplingstrategy
     )
-    return transfer(pattern, tr)
 end
 
 function transfer(
@@ -224,8 +227,7 @@ function transfer!(
     R::AbstractVector{T};
     reset::Bool=true,
 ) where {T<:Real}
-    transfer = OnTheFlyTransfer{pattern.L,T}(SVector{3,T}(R), getwavenumber(farfield))
-    return transfer!(incidentfield, farfield, transfer; reset=reset)
+    return transfer!(incidentfield, farfield, _ontheflytransfer(farfield, R); reset=reset)
 end
 
 function _adjoint_transfer!(

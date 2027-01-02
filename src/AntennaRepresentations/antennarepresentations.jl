@@ -56,6 +56,10 @@ A regular sampling strategy on the sphere has samples equiangularly distributed 
 struct RegularθRegularϕSampling <: SphereSamplingStrategy
     Jθ::Integer
     Jϕ::Integer
+    function RegularθRegularϕSampling(Jθ, Jϕ)
+        (Jθ > 0 && Jϕ > 0) || throw(ArgumentError("Jθ and Jϕ must be positive"))
+        return new(Jθ, Jϕ)
+    end
 end
 function _countsamples(samplingstrategy::RegularθRegularϕSampling)
     Jθ = samplingstrategy.Jθ
@@ -78,6 +82,10 @@ Sampling strategy on the sphere with regular sampling along ϕ and Gauß-Legendr
 struct GaussLegendreθRegularϕSampling <: SphereSamplingStrategy
     Nθ::Integer
     Jϕ::Integer
+    function GaussLegendreθRegularϕSampling(Nθ, Jϕ)
+        (Nθ > 0 && Jϕ > 0) || throw(ArgumentError("Nθ and Jϕ must be positive"))
+        return new(Nθ, Jϕ)
+    end
 end
 function _countsamples(samplingstrategy::GaussLegendreθRegularϕSampling)
     return samplingstrategy.Nθ, samplingstrategy.Jϕ

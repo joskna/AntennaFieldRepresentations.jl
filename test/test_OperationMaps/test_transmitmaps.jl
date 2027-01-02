@@ -103,3 +103,14 @@ end
         @test transpose(A) * y ≈ transpose(Amat) * y
     end
 end
+
+@testset "Wrong input of the MLFMMTransmitMap" begin
+    AFR = AntennaFieldRepresentations
+    positions = [[10λ, k * λ, 0.0] for k in 1:3]
+    for k in (0.5 * k0, 1.1 * k0)
+        @test_throws ArgumentError TransmitMap(dipoles, EfieldSampling(positions, k))
+    end
+    # small difference of two values of the speed of light
+    sampling = EfieldSampling(positions, k0 * AFR.c₀ / 3e8)
+    @test TransmitMap(dipoles, sampling) isa AFR.MLFMMTransmitMap
+end

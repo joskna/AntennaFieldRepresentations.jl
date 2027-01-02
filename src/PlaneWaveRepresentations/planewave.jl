@@ -41,6 +41,12 @@ function PlaneWaveExpansion(
     a, b = size(Eθ)
     a_, b_ = size(Eϕ)
     !(a == a_ && b == b_) && error("Dimensions of Eθ and Eϕ must be equal")
+    Nθ, Nϕ = length.(samples(samplingstrategy))
+    (a, b) == (Nθ, Nϕ) || throw(
+        DimensionMismatch(
+            "the sampling strategy has $Nθ × $Nϕ samples, got $a × $b values"
+        ),
+    )
     Eθϕ = Array{C}(undef, a, b, 2)
     Eθϕ[:, :, 1] .= Eθ
     Eθϕ[:, :, 2] .= Eϕ
@@ -317,6 +323,23 @@ function _phaseshiftmatrix!(
         end
     end
     return storagematrix
+end
+
+"""
+    spatialshift!(shifted_pattern::PlaneWaveExpansion, pattern::PlaneWaveExpansion, R)
+
+Shift the plane waves by multiplying the sample in direction `eᵣ` with `exp(j k₀ eᵣ ⋅ R)`.
+
+The sampling strategy is kept. It must be fine enough for the shifted pattern, the mode order of
+which increases with the distance from the coordinate origin.
+"""
+function spatialshift!(
+    shifted_pattern::PlaneWaveExpansion{P,S,C}, pattern::PlaneWaveExpansion{P,S,C}, R
+) where {P<:Union{Radiated,Incident},S<:SphereSamplingStrategy,C}
+    phaseshift = similar(_eθ(pattern))
+    _phaseshiftmatrix!(phaseshift, -R, getwavenumber(pattern), pattern.samplingstrategy)
+    shifted_pattern.EθEϕ .= phaseshift .* pattern.EθEϕ
+    return shifted_pattern
 end
 
 include("interpolation.jl")
