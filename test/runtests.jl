@@ -112,6 +112,9 @@ using Test
         @testset "MLFMM accuracy" begin
             include(joinpath("test_MLFMM", "test_mlfmm_accuracy.jl"))
         end
+        @testset "MLFMM probe patterns" begin
+            include(joinpath("test_MLFMM", "test_mlfmm_probepatterns.jl"))
+        end
 
         # @testset "Conversions Dipole -> Spherical" begin 
         #     include(joinpath("test_Conversions", "test_spherical_dipole_conversion.jl"))
