@@ -88,3 +88,15 @@ let
     incident = PlaneWaveExpansion(Incident(), sampling, eθ, eϕ, k0)
     @test efield(spatialshift(incident, shift), R) ≈ efield(incident, R - shift)
 end
+
+# Regression test: `transfer!` with a vector always threw an error
+let
+    R = [6λ, 4λ, -5λ]
+    incident = AntennaFieldRepresentations.transfer(pwe_ref, R)
+    @test efield(incident, [0.1λ, 0.0, 0.2λ]) ≈ efield(dipoles, R + [0.1λ, 0.0, 0.2λ])
+    preallocated = similar(incident)
+    AntennaFieldRepresentations.transfer!(preallocated, pwe_ref, R)
+    @test preallocated == incident
+    AntennaFieldRepresentations.transfer!(preallocated, pwe_ref, R; reset=false)
+    @test preallocated ≈ 2 * incident
+end
